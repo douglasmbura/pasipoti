@@ -1,0 +1,463 @@
+import { DOCUMENTS, BY_SLUG, DEFAULT_SLUG, REGIONS, flag, sizeLabel } from '../data/documents.js';
+// The vision engine (~150 KB + models) loads only when needed.
+const vision = () => import('../engine/vision.js');
+const loadVision = (cb) => vision().then((v) => v.loadVision(cb));
+const analyse = (...a) => vision().then((v) => v.analyse(...a));
+import { measureFace, autoTransform, zoomAround, rotateAround, outputMetrics, pxPerMM } from '../engine/geometry.js';
+import { buildPersonLayer, drawPhoto, renderToCanvas, retargetTransform, encodeJpeg, renderSheet, jpegToPdf, download, SHEETS } from '../engine/render.js';
+import { imageStats, runChecks, summarise } from '../engine/checks.js';
+import { cleanMask } from '../engine/mask.js';
+import { renderSpecimen } from './specimen.js';
+import { setupCamera } from './camera.js';
+
+const $ = (id) => document.getElementById(id);
+const BASE = document.body.dataset.base || '/';
+
+const S = {
+  spec: null, work: null, faces: [], mask: null, m: null, stats: null, person: null,
+  T: null, autoT: null, W: 0, H: 0, bgKey: null, removeBg: true,
+  adjust: { brightness: 100, contrast: 100 }, guides: true, compare: false, zoomBase: 1, rotBase: 0,
+};
+
+/* ——— Document picker ——— */
+function setSpec(slug, { keepPhoto = true } = {}) {
+  const spec = BY_SLUG[slug] || BY_SLUG[DEFAULT_SLUG];
+  S.spec = spec;
+  S.bgKey = spec.bgOptions[0].key;
+  $('pk-flag').textContent = flag(spec.iso);
+  $('pk-title').textContent = spec.title;
+  $('pk-size').textContent = sizeLabel(spec);
+  renderSpecimen(spec);
+  renderSwatches();
+  if (keepPhoto && S.m) { layout(true); }
+}
+
+function buildPicker() {
+  const btn = $('picker-btn'), pop = $('picker-pop'), list = $('picker-list'), search = $('picker-search');
+  function fill(q = '') {
+    const qq = q.trim().toLowerCase();
+    list.innerHTML = '';
+    for (const region of REGIONS) {
+      const items = DOCUMENTS.filter((d) => d.region === region && (!qq || `${d.country} ${d.doc} ${d.title} ${sizeLabel(d)}`.toLowerCase().includes(qq)));
+      if (!items.length) continue;
+      const h = document.createElement('p');
+      h.className = 'pk-group';
+      h.textContent = region;
+      list.appendChild(h);
+      for (const d of items) {
+        const o = document.createElement('button');
+        o.type = 'button';
+        o.className = 'pk-opt';
+        o.setAttribute('role', 'option');
+        o.setAttribute('aria-selected', String(d.slug === S.spec.slug));
+        o.dataset.slug = d.slug;
+        o.innerHTML = `<span class="pk-flag">${flag(d.iso)}</span><span class="pk-text"><span class="pk-title"></span><span class="pk-size">${sizeLabel(d)}</span></span>`;
+        o.querySelector('.pk-title').textContent = d.title;
+        list.appendChild(o);
+      }
+    }
+    if (!list.children.length) list.innerHTML = '<p class="pk-empty">No match. Try "35x45" or a country name.</p>';
+  }
+  const open = (v) => {
+    pop.hidden = !v;
+    btn.setAttribute('aria-expanded', String(v));
+    if (v) { fill(); search.value = ''; search.focus(); list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'center' }); }
+  };
+  btn.addEventListener('click', () => open(pop.hidden));
+  search.addEventListener('input', () => fill(search.value));
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); list.querySelector('.pk-opt')?.focus(); }
+    if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.pk-opt')?.click(); }
+  });
+  list.addEventListener('keydown', (e) => {
+    const opts = [...list.querySelectorAll('.pk-opt')];
+    const i = opts.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(i + 1, opts.length - 1)]?.focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (i <= 0 ? search : opts[i - 1]).focus(); }
+  });
+  list.addEventListener('click', (e) => {
+    const o = e.target.closest('.pk-opt');
+    if (!o) return;
+    open(false);
+    btn.focus();
+    const slug = o.dataset.slug;
+    if (!S.m && slug !== document.body.dataset.doc) {
+      // No photo yet: go to that document's page (it has the full requirements guide).
+      location.href = `${BASE}${slug === DEFAULT_SLUG && document.body.dataset.doc === 'home' ? '' : `${slug}/`}`;
+      return;
+    }
+    setSpec(slug);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { open(false); btn.focus(); } });
+  document.addEventListener('click', (e) => { if (!pop.hidden && !$('picker').contains(e.target)) open(false); });
+}
+
+/* ——— Loading a photo ——— */
+function busy(text) {
+  $('busy').hidden = !text;
+  if (text) $('busy-text').textContent = text;
+}
+
+async function loadImage(source) {
+  if (source instanceof HTMLCanvasElement) return source;
+  if (source.type && !source.type.startsWith('image/')) throw new Error('That file is not an image. Choose a JPG, PNG or HEIC photo.');
+  try {
+    return await createImageBitmap(source, { imageOrientation: 'from-image' });
+  } catch {
+    return await new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error('This photo format could not be opened here. Try a JPG or PNG (on iPhone, use "Most Compatible" in Camera settings).'));
+      img.src = URL.createObjectURL(source);
+    });
+  }
+}
+
+async function handlePhoto(source) {
+  $('workspace').hidden = false;
+  document.body.classList.add('editing');
+  $('workspace').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  busy('Opening your photo');
+  $('checks').innerHTML = '';
+  $('verdict').textContent = '';
+  try {
+    const img = await loadImage(source);
+    S.work = (await vision()).toCanvas(img, 2400);
+    const res = await analyse(S.work, busy);
+    S.faces = res.faces;
+    S.mask = res.mask;
+    if (!S.faces.length) {
+      S.m = null;
+      drawEmpty();
+      renderChecks(runChecks({ faces: [] }));
+      busy(null);
+      return;
+    }
+    // Use the largest face.
+    S.faces.sort((a, b) => faceSize(b) - faceSize(a));
+    const rawMask = S.mask;
+    S.mask = cleanMask(S.mask, S.faces[0].pts[1]);
+    S.m = measureFace(S.faces[0], S.mask);
+    S.stats = imageStats(S.work, S.m, rawMask);
+    busy('Cutting out the background');
+    await new Promise((r) => setTimeout(r, 0));
+    S.person = buildPersonLayer(S.work, S.mask);
+    S.adjust = { brightness: 100, contrast: 100 };
+    $('brightness').value = 100; $('contrast').value = 100;
+    layout(true);
+    busy(null);
+    $('dl-digital').focus({ preventScroll: true });
+  } catch (err) {
+    console.error(err);
+    busy(null);
+    S.m = null;
+    drawEmpty();
+    $('verdict').className = 'verdict fail';
+    $('verdict').textContent = err.message?.startsWith('Th') ? err.message : 'The photo engine could not start on this browser. Update your browser or try Chrome, Safari or Edge.';
+  }
+}
+
+function faceSize(f) {
+  let x0 = Infinity, x1 = -Infinity;
+  for (const p of f.pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); }
+  return x1 - x0;
+}
+
+/* ——— Layout & rendering ——— */
+function layout(resetTransform) {
+  const k = pxPerMM();
+  S.W = Math.round(S.spec.w * k);
+  S.H = Math.round(S.spec.h * k);
+  const c = $('preview');
+  c.width = S.W; c.height = S.H;
+  $('stage').style.aspectRatio = `${S.spec.w} / ${S.spec.h}`;
+  if (resetTransform) {
+    S.autoT = autoTransform(S.m, S.spec, S.W, S.H);
+    S.T = { ...S.autoT };
+    $('zoom').value = 100; $('rotate').value = 0;
+  }
+  updateMeta();
+  draw();
+}
+
+function opts(T = S.T) {
+  const bg = S.spec.bgOptions.find((b) => b.key === S.bgKey) || S.spec.bgOptions[0];
+  return { T, bg: bg.hex, bgName: bg.name, removeBg: S.removeBg, work: S.work, person: S.person, adjust: S.adjust };
+}
+
+function drawEmpty() {
+  const c = $('preview');
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e7ecee';
+  ctx.fillRect(0, 0, c.width, c.height);
+  $('overlay').innerHTML = '';
+}
+
+let raf = 0, checkTimer = 0;
+function draw() {
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => {
+    const ctx = $('preview').getContext('2d');
+    const o = opts();
+    if (S.compare) o.removeBg = false;
+    drawPhoto(ctx, S.W, S.H, S.compare ? { ...o, adjust: null } : o);
+    drawOverlay();
+  });
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(recheck, 90);
+}
+
+function drawOverlay() {
+  const svg = $('overlay');
+  if (!S.guides || !S.m) { svg.innerHTML = ''; return; }
+  const k = pxPerMM();
+  const mt = outputMetrics(S.m, S.T, S.W, S.H);
+  const [hMin, hMax] = S.spec.head;
+  const ok = mt.headMM >= hMin - 0.3 && mt.headMM <= hMax + 0.3;
+  const x = S.W - 7 * k / 3.2;
+  svg.setAttribute('viewBox', `0 0 ${S.W} ${S.H}`);
+  const sw = S.W / 260;
+  const eyes = S.spec.eyes ? `<rect x="0" y="${S.H - S.spec.eyes[1] * k}" width="${S.W}" height="${(S.spec.eyes[1] - S.spec.eyes[0]) * k}" class="ov-band"/>` : '';
+  svg.innerHTML = `
+    ${eyes}
+    <line x1="${S.W / 2}" y1="0" x2="${S.W / 2}" y2="${S.H}" class="ov-centre" stroke-width="${sw}"/>
+    <line x1="0" y1="${mt.crown.y}" x2="${S.W}" y2="${mt.crown.y}" class="ov-line" stroke-width="${sw}"/>
+    <line x1="0" y1="${mt.chin.y}" x2="${S.W}" y2="${mt.chin.y}" class="ov-line" stroke-width="${sw}"/>
+    <path d="M${x - 8 * sw} ${mt.crown.y} H${x} V${mt.chin.y} H${x - 8 * sw}" class="ov-br ${ok ? 'ok' : 'bad'}" stroke-width="${sw * 2}"/>
+    <g transform="translate(${x - 12 * sw} ${(mt.crown.y + mt.chin.y) / 2})">
+      <rect x="${-62 * sw}" y="${-11 * sw}" width="${62 * sw}" height="${22 * sw}" rx="${4 * sw}" class="ov-tag ${ok ? 'ok' : 'bad'}"/>
+      <text x="${-31 * sw}" y="0" font-size="${12 * sw}" text-anchor="middle" dominant-baseline="central" class="ov-text">${mt.headMM.toFixed(1)} mm</text>
+    </g>`;
+}
+
+function recheck() {
+  if (!S.m) return;
+  const o = opts();
+  const metrics = outputMetrics(S.m, S.T, S.W, S.H);
+  const checks = runChecks({
+    faces: S.faces, m: S.m, stats: S.stats, metrics, removeBg: S.removeBg, srcScale: 1,
+    spec: { ...S.spec, bgName: o.bgName },
+  });
+  renderChecks(checks);
+}
+
+function renderChecks(checks) {
+  const v = summarise(checks);
+  $('verdict').className = `verdict ${v.status}`;
+  $('verdict').textContent = v.text;
+  const ul = $('checks');
+  ul.innerHTML = '';
+  const order = { fail: 0, warn: 1, pass: 2, info: 3 };
+  for (const c of [...checks].sort((a, b) => order[a.status] - order[b.status])) {
+    const li = document.createElement('li');
+    li.className = `check ${c.status}`;
+    li.innerHTML = `<span class="ck-icon" aria-hidden="true"></span><span><strong></strong><span class="ck-d"></span></span>`;
+    li.querySelector('strong').textContent = c.label;
+    li.querySelector('.ck-d').textContent = c.detail;
+    li.setAttribute('aria-label', `${c.label}: ${c.status === 'pass' ? 'passed' : c.status === 'fail' ? 'problem' : c.status === 'warn' ? 'check' : 'note'}. ${c.detail}`);
+    ul.appendChild(li);
+  }
+}
+
+function renderSwatches() {
+  const box = $('swatches');
+  box.innerHTML = '';
+  for (const b of S.spec.bgOptions) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'swatch';
+    el.setAttribute('role', 'radio');
+    el.setAttribute('aria-checked', String(b.key === S.bgKey));
+    el.setAttribute('aria-label', `${b.name} background`);
+    el.title = b.name;
+    el.style.setProperty('--c', b.hex);
+    el.addEventListener('click', () => { S.bgKey = b.key; renderSwatches(); if (S.m) draw(); });
+    box.appendChild(el);
+  }
+}
+
+function updateMeta() {
+  const d = S.spec.digital;
+  $('export-digital').hidden = !d;
+  if (d) $('digital-meta').textContent = `${d.label} · ${d.w} × ${d.h} px${d.maxKB < 5000 ? ` · under ${d.maxKB} KB` : ''}`;
+  $('single-meta').textContent = `${sizeLabel(S.spec)} at 300 DPI`;
+  const sheet = SHEETS[$('sheet').value];
+  $('sheet-meta').textContent = `Copies of your photo on ${sheet.name.replace(/ paper$/, '')}, with cut lines`;
+}
+
+/* ——— Interactions ——— */
+function stagePoint(e) {
+  const r = $('preview').getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * S.W, y: ((e.clientY - r.top) / r.height) * S.H };
+}
+
+function setupStage() {
+  const stage = $('stage');
+  const pointers = new Map();
+  let last = null, pinch = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (!S.m) return;
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, stagePoint(e));
+    last = stagePoint(e);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const p = stagePoint(e);
+    pointers.set(e.pointerId, p);
+    if (pointers.size === 2 && pinch) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      S.T = zoomAround(S.T, d / pinch, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      pinch = d;
+      syncZoom();
+    } else if (pointers.size === 1 && last) {
+      S.T = { ...S.T, tx: S.T.tx + p.x - last.x, ty: S.T.ty + p.y - last.y };
+    }
+    last = p;
+    draw();
+  });
+  const end = (e) => { pointers.delete(e.pointerId); pinch = null; last = pointers.size ? [...pointers.values()][0] : null; };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('wheel', (e) => {
+    if (!S.m) return;
+    e.preventDefault();
+    S.T = zoomAround(S.T, Math.exp(-e.deltaY * 0.0015), stagePoint(e));
+    syncZoom();
+    draw();
+  }, { passive: false });
+  stage.tabIndex = 0;
+  stage.setAttribute('aria-label', 'Photo. Use arrow keys to move, plus and minus to zoom.');
+  stage.addEventListener('keydown', (e) => {
+    if (!S.m) return;
+    const step = e.shiftKey ? 10 : 2;
+    const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (mv) { e.preventDefault(); S.T = { ...S.T, tx: S.T.tx + mv[0], ty: S.T.ty + mv[1] }; draw(); }
+    if (e.key === '+' || e.key === '=') { S.T = zoomAround(S.T, 1.02, { x: S.W / 2, y: S.H / 2 }); syncZoom(); draw(); }
+    if (e.key === '-') { S.T = zoomAround(S.T, 0.98, { x: S.W / 2, y: S.H / 2 }); syncZoom(); draw(); }
+  });
+}
+
+function syncZoom() { $('zoom').value = Math.round((S.T.scale / S.autoT.scale) * 100); }
+
+function setupTools() {
+  $('zoom').addEventListener('input', (e) => {
+    if (!S.m) return;
+    const target = (e.target.value / 100) * S.autoT.scale;
+    S.T = zoomAround(S.T, target / S.T.scale, { x: S.W / 2, y: S.H * 0.45 });
+    draw();
+  });
+  $('rotate').addEventListener('input', (e) => {
+    if (!S.m) return;
+    const target = S.autoT.angle + (e.target.value * Math.PI) / 180;
+    const mt = outputMetrics(S.m, S.T, S.W, S.H);
+    S.T = rotateAround(S.T, target - S.T.angle, mt.center);
+    draw();
+  });
+  $('autofit').addEventListener('click', () => { if (S.m) layout(true); });
+  $('guides-toggle').addEventListener('click', (e) => {
+    S.guides = !S.guides;
+    e.currentTarget.setAttribute('aria-pressed', String(S.guides));
+    drawOverlay();
+  });
+  $('compare').addEventListener('click', (e) => {
+    S.compare = !S.compare;
+    e.currentTarget.setAttribute('aria-pressed', String(S.compare));
+    if (S.m) draw();
+  });
+  $('remove-bg').addEventListener('change', (e) => { S.removeBg = e.target.checked; $('swatches').classList.toggle('off', !S.removeBg); if (S.m) draw(); });
+  for (const id of ['brightness', 'contrast']) {
+    $(id).addEventListener('input', (e) => { S.adjust[id] = Number(e.target.value); if (S.m) draw(); });
+  }
+  $('sheet').addEventListener('change', updateMeta);
+  $('restart').addEventListener('click', () => { $('file-input').value = ''; $('file-input').click(); });
+}
+
+/* ——— Exports ——— */
+const fname = (suffix, ext) => `${S.spec.slug}-${suffix}.${ext}`;
+
+function printPhoto() { return renderToCanvas(S.W, S.H, opts()); }
+
+async function withButton(btn, fn) {
+  if (!S.m) return;
+  const t = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Preparing';
+  try { await fn(); btn.textContent = 'Saved'; } catch (e) { console.error(e); btn.textContent = 'Try again'; }
+  setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 1400);
+}
+
+function setupExports() {
+  $('dl-digital').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
+    const d = S.spec.digital;
+    const T = retargetTransform(S.T, S.W, S.H, d.w, d.h);
+    const c = renderToCanvas(d.w, d.h, opts(T));
+    const blob = await encodeJpeg(c, { maxKB: d.maxKB, minKB: d.minKB || 0, dpi: Math.round(d.w / (S.spec.w / 25.4)) });
+    download(blob, fname(`${d.w}x${d.h}`, 'jpg'));
+    $('digital-meta').textContent = `${d.label} · ${d.w} × ${d.h} px · saved at ${Math.ceil(blob.size / 1024)} KB`;
+  }));
+  $('dl-single').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
+    download(await encodeJpeg(printPhoto()), fname('300dpi', 'jpg'));
+  }));
+  const sheet = () => renderSheet(printPhoto(), S.spec, $('sheet').value);
+  $('dl-sheet').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
+    const s = sheet();
+    download(await encodeJpeg(s.canvas), fname(`sheet-${$('sheet').value}`, 'jpg'));
+  }));
+  $('dl-pdf').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
+    const s = sheet();
+    const jpg = await encodeJpeg(s.canvas);
+    download(await jpegToPdf(jpg, s.canvas.width, s.canvas.height, s.sheet.w, s.sheet.h), fname(`sheet-${$('sheet').value}`, 'pdf'));
+  }));
+  $('print').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
+    const s = sheet();
+    const url = URL.createObjectURL(await encodeJpeg(s.canvas));
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+    f.srcdoc = `<style>@page{size:${s.sheet.w}mm ${s.sheet.h}mm;margin:0}html,body{margin:0}img{width:${s.sheet.w}mm;height:${s.sheet.h}mm;display:block}</style><img src="${url}">`;
+    document.body.appendChild(f);
+    await new Promise((r) => { f.onload = r; });
+    await new Promise((r) => { const im = f.contentDocument.querySelector('img'); im.complete ? r() : (im.onload = r); });
+    f.contentWindow.focus();
+    f.contentWindow.print();
+    setTimeout(() => { f.remove(); URL.revokeObjectURL(url); }, 60000);
+  }));
+}
+
+/* ——— Input: file, drop, paste ——— */
+function setupInputs() {
+  $('file-input').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) handlePhoto(f); e.target.removeAttribute('capture'); });
+  let depth = 0;
+  window.addEventListener('dragenter', (e) => { if (e.dataTransfer?.types?.includes('Files')) { depth++; document.body.classList.add('dragging'); } });
+  window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove('dragging'); });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
+    const f = [...(e.dataTransfer?.files || [])].find((x) => x.type.startsWith('image/'));
+    if (f) handlePhoto(f);
+  });
+  window.addEventListener('paste', (e) => {
+    const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'));
+    if (item) handlePhoto(item.getAsFile());
+  });
+}
+
+export function start() {
+  const slug = document.body.dataset.doc;
+  setSpec(BY_SLUG[slug] ? slug : DEFAULT_SLUG, { keepPhoto: false });
+  buildPicker();
+  setupInputs();
+  setupStage();
+  setupTools();
+  setupExports();
+  setupCamera((canvas) => handlePhoto(canvas));
+  // Warm up the engine as soon as the visitor shows intent (saves mobile data for readers).
+  const warm = () => loadVision().catch(() => {});
+  for (const ev of ['pointerenter', 'focusin', 'touchstart']) $('tool').addEventListener(ev, warm, { once: true, passive: true });
+  window.__pasipoti = S; // handy for debugging & automated tests
+}

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#12304a" />
+  <!--SEO-->
+  <link rel="icon" href="%BASE%favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="%BASE%apple-touch-icon.png" />
+  <link rel="manifest" href="%BASE%manifest.webmanifest" />
+</head>
+<body data-doc="%DOC%" data-base="%BASE%">
+  <a class="skip" href="#tool">Skip to the photo tool</a>
+  <header class="site">
+    <a class="brand" href="%BASE%" aria-label="Pasipoti home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="2.5" width="22" height="27" rx="3" fill="#12304a"/><circle cx="16" cy="13" r="5.2" fill="none" stroke="#e9eef0" stroke-width="1.6"/><path d="M10.8 13h10.4M16 7.8c-2.2 2.9-2.2 7.5 0 10.4M16 7.8c2.2 2.9 2.2 7.5 0 10.4" fill="none" stroke="#e9eef0" stroke-width="1.1"/><rect x="10" y="22" width="12" height="2" rx="1" fill="#8f7cf0"/></svg>
+      <span>Pasipoti</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="%BASE%photo-sizes/">Photo sizes</a>
+      <a href="%BASE%#how">How it works</a>
+      <a href="%BASE%privacy/">Privacy</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="tool" aria-labelledby="page-h1">
+      <div class="hero-copy">
+        <!--H1-->
+        <div class="picker" id="picker">
+          <span class="picker-label" id="picker-label">Document</span>
+          <button class="picker-btn" id="picker-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="picker-label picker-btn">
+            <span class="pk-flag" id="pk-flag"></span>
+            <span class="pk-text"><span class="pk-title" id="pk-title">Choose a document</span><span class="pk-size" id="pk-size"></span></span>
+            <svg class="pk-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+          <div class="picker-pop" id="picker-pop" hidden>
+            <input type="search" id="picker-search" placeholder="Search country or size" autocomplete="off" aria-label="Search documents" />
+            <div class="picker-list" id="picker-list" role="listbox" aria-label="Documents"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <label class="btn btn-primary" for="file-input">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3m0 0L6 7m4-4l4 4M3 13v3a1 1 0 001 1h12a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Upload a photo
+          </label>
+          <input type="file" id="file-input" accept="image/*" hidden />
+          <button class="btn btn-ghost" id="camera-btn" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7a1 1 0 011-1h2l1.5-2h5L14 6h2a1 1 0 011 1v8a1 1 0 01-1 1H4a1 1 0 01-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="11" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            Take a photo
+          </button>
+        </div>
+        <p class="fineprint">Or drop or paste a photo anywhere on this page. Your photo is processed on your device and never uploaded.</p>
+      </div>
+
+      <figure class="specimen" id="specimen" aria-label="Photo requirements preview">
+        <div class="dp">
+          <div class="dp-photo" id="dp-photo">
+            <svg class="guilloche" viewBox="0 0 200 200" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#12304a" stroke-width=".35" opacity=".18" id="guilloche"></g></svg>
+            <svg class="dp-guides" id="dp-guides" aria-hidden="true"></svg>
+          </div>
+          <dl class="dp-fields" id="dp-fields"></dl>
+        </div>
+        <div class="mrz" id="mrz" aria-hidden="true"></div>
+      </figure>
+    </section>
+
+    <section class="workspace" id="workspace" hidden aria-label="Photo editor">
+      <div class="stage-col">
+        <div class="stage" id="stage">
+          <canvas id="preview" aria-label="Your passport photo preview"></canvas>
+          <svg class="overlay" id="overlay" aria-hidden="true"></svg>
+          <div class="busy" id="busy" hidden><div class="spinner"></div><p id="busy-text">Preparing</p></div>
+        </div>
+        <div class="tools" id="tools">
+          <div class="tool-row">
+            <label for="zoom">Zoom</label>
+            <input type="range" id="zoom" min="60" max="160" step="1" value="100" />
+            <label for="rotate">Rotate</label>
+            <input type="range" id="rotate" min="-15" max="15" step="0.5" value="0" />
+          </div>
+          <div class="tool-row">
+            <button class="chip" id="autofit" type="button">Auto-fit</button>
+            <button class="chip" id="guides-toggle" type="button" aria-pressed="true">Guides</button>
+            <button class="chip" id="compare" type="button" aria-pressed="false">Original</button>
+          </div>
+          <fieldset class="bg-set">
+            <legend>Background</legend>
+            <label class="switch"><input type="checkbox" id="remove-bg" checked /> <span>Replace background</span></label>
+            <div class="swatches" id="swatches" role="radiogroup" aria-label="Background colour"></div>
+          </fieldset>
+          <details class="adjust">
+            <summary>Brightness and contrast</summary>
+            <div class="tool-row">
+              <label for="brightness">Brightness</label><input type="range" id="brightness" min="80" max="125" value="100" />
+              <label for="contrast">Contrast</label><input type="range" id="contrast" min="85" max="120" value="100" />
+            </div>
+          </details>
+          <p class="hint">Drag the photo to move it. Scroll or pinch to zoom.</p>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="panel" id="checks-panel">
+          <h2 class="panel-title">Photo check</h2>
+          <p class="verdict" id="verdict"></p>
+          <ul class="checks" id="checks"></ul>
+        </div>
+        <div class="panel" id="export-panel">
+          <h2 class="panel-title">Download</h2>
+          <div class="export" id="export-digital">
+            <div>
+              <p class="ex-title">For online applications</p>
+              <p class="ex-meta" id="digital-meta"></p>
+            </div>
+            <button class="btn btn-primary" id="dl-digital" type="button">Download JPG</button>
+          </div>
+          <div class="export">
+            <div>
+              <p class="ex-title">Single photo</p>
+              <p class="ex-meta" id="single-meta"></p>
+            </div>
+            <button class="btn btn-ghost" id="dl-single" type="button">Download JPG</button>
+          </div>
+          <div class="export export-sheet">
+            <div>
+              <p class="ex-title">Print sheet</p>
+              <label class="sr" for="sheet">Paper size</label>
+              <select id="sheet">
+                <option value="4x6">4 × 6 in photo paper</option>
+                <option value="a4">A4 paper</option>
+                <option value="letter">US Letter paper</option>
+              </select>
+              <p class="ex-meta" id="sheet-meta"></p>
+            </div>
+            <div class="ex-btns">
+              <button class="btn btn-ghost" id="dl-sheet" type="button">JPG</button>
+              <button class="btn btn-ghost" id="dl-pdf" type="button">PDF</button>
+              <button class="btn btn-ghost" id="print" type="button">Print</button>
+            </div>
+          </div>
+          <p class="ex-note">Print at 100% (actual size), not "fit to page". Most pharmacies and photo shops print 4 × 6 in for very little.</p>
+        </div>
+        <button class="btn btn-text" id="restart" type="button">Use a different photo</button>
+      </div>
+    </section>
+
+    <!--CONTENT-->
+  </main>
+
+  <footer class="site">
+    <div class="foot-grid">
+      <div>
+        <p class="foot-brand">Pasipoti</p>
+        <p>Free passport, visa and ID photos made in your browser. Not affiliated with any government. Always check the official requirements before you apply.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="%BASE%photo-sizes/">All photo sizes</a>
+        <a href="%BASE%kenya-passport-photo/">Kenya passport photo</a>
+        <a href="%BASE%us-passport-photo/">US passport photo</a>
+        <a href="%BASE%schengen-visa-photo/">Schengen visa photo</a>
+        <a href="%BASE%privacy/">Privacy</a>
+        <a href="%BASE%about/">About</a>
+      </nav>
+    </div>
+  </footer>
+
+  <dialog class="camera" id="camera" aria-label="Take a photo">
+    <div class="cam-view">
+      <video id="cam-video" playsinline muted></video>
+      <svg class="cam-guide" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><mask id="cm"><rect width="300" height="400" fill="#fff"/><ellipse cx="150" cy="175" rx="78" ry="104" fill="#000"/></mask></defs><rect width="300" height="400" fill="rgba(9,22,36,.55)" mask="url(#cm)"/><ellipse cx="150" cy="175" rx="78" ry="104" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/></svg>
+      <p class="cam-tip" id="cam-tip">Fit your face inside the oval. Stand in front of a plain wall, face a window.</p>
+    </div>
+    <div class="cam-bar">
+      <button class="btn btn-text cam-light" id="cam-close" type="button">Cancel</button>
+      <button class="shutter" id="cam-shoot" type="button" aria-label="Take photo"></button>
+      <button class="btn btn-text cam-light" id="cam-flip" type="button">Switch camera</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import { DOCUMENTS, BY_SLUG, DEFAULT_SLUG, REGIONS, flag, sizeLabel } from '../d
 const vision = () => import('../engine/vision.js');
 const loadVision = (cb) => vision().then((v) => v.loadVision(cb));
 const analyse = (...a) => vision().then((v) => v.analyse(...a));
-import { measureFace, autoTransform, zoomAround, rotateAround, outputMetrics, pxPerMM } from '../engine/geometry.js';
+import { measureFace, autoTransform, zoomAround, rotateAround, outputMetrics, pxPerMM, apply } from '../engine/geometry.js';
 import { buildPersonLayer, drawPhoto, renderToCanvas, retargetTransform, encodeJpeg, renderSheet, jpegToPdf, download, SHEETS } from '../engine/render.js';
 import { imageStats, runChecks, summarise } from '../engine/checks.js';
 import { cleanMask } from '../engine/mask.js';
@@ -117,6 +117,7 @@ async function handlePhoto(source) {
   $('workspace').hidden = false;
   document.body.classList.add('editing');
   $('workspace').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  stopScan();
   busy('Opening your photo');
   $('checks').innerHTML = '';
   $('verdict').textContent = '';
@@ -144,9 +145,10 @@ async function handlePhoto(source) {
     S.person = buildPersonLayer(S.work, S.mask);
     S.adjust = { brightness: 100, contrast: 100 };
     $('brightness').value = 100; $('contrast').value = 100;
+    S.scanning = true; // hold live re-checks until the scan has revealed every result
     layout(true);
     busy(null);
-    $('dl-digital').focus({ preventScroll: true });
+    await runScan();
   } catch (err) {
     console.error(err);
     busy(null);
@@ -230,15 +232,108 @@ function drawOverlay() {
     </g>`;
 }
 
-function recheck() {
-  if (!S.m) return;
+function computeChecks() {
   const o = opts();
   const metrics = outputMetrics(S.m, S.T, S.W, S.H);
-  const checks = runChecks({
+  return runChecks({
     faces: S.faces, m: S.m, stats: S.stats, metrics, removeBg: S.removeBg, srcScale: 1,
     spec: { ...S.spec, bgName: o.bgName },
   });
-  renderChecks(checks);
+}
+
+function recheck() {
+  if (!S.m || S.scanning) return;
+  renderChecks(computeChecks());
+}
+
+/* ——— Scan sequence: a line sweeps the photo, face points light up, checks resolve one by one ——— */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const STATUS_WORD = { pass: 'passed', fail: 'problem', warn: 'check', info: 'note' };
+let scanToken = 0;
+
+function checkItem(c) {
+  const li = document.createElement('li');
+  li.className = 'check pending';
+  li.innerHTML = '<span class="ck-icon" aria-hidden="true"></span><span><strong></strong><span class="ck-d">Checking…</span></span>';
+  li.querySelector('strong').textContent = c.label;
+  return li;
+}
+
+function resolveItem(li, c, animate) {
+  li.className = `check ${c.status}${animate ? ' just' : ''}`;
+  li.querySelector('.ck-d').textContent = c.detail;
+  li.setAttribute('aria-label', `${c.label}: ${STATUS_WORD[c.status]}. ${c.detail}`);
+}
+
+function drawMesh() {
+  const svg = $('mesh');
+  svg.setAttribute('viewBox', `0 0 ${S.W} ${S.H}`);
+  const r = S.W / 230;
+  let dots = '';
+  const pts = S.faces[0].pts;
+  for (let i = 0; i < Math.min(pts.length, 468); i += 3) {
+    const p = apply(S.T, pts[i]);
+    if (p.x < 0 || p.y < 0 || p.x > S.W || p.y > S.H) continue;
+    // Each point lights up as the scan line passes over it on the first sweep down.
+    dots += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(2)}" style="animation-delay:${((p.y / S.H) * 1.1).toFixed(2)}s"/>`;
+  }
+  svg.innerHTML = dots;
+}
+
+async function runScan() {
+  const token = ++scanToken;
+  const checks = computeChecks();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) { S.scanning = false; renderChecks(checks); return; }
+
+  const stage = $('stage'), scan = $('scan'), panel = $('export-panel');
+  S.scanning = true;
+  stage.classList.add('scanning');
+  scan.hidden = false;
+  panel.classList.add('locked');
+  panel.setAttribute('aria-busy', 'true');
+  drawMesh();
+
+  $('verdict').className = 'verdict scanning';
+  $('verdict').textContent = 'Checking your photo';
+  const ul = $('checks');
+  ul.innerHTML = '';
+  const items = checks.map((c) => { const li = checkItem(c); ul.appendChild(li); return li; });
+
+  await sleep(900); // let the first sweep reach the face
+  const step = Math.max(260, Math.min(420, 3400 / checks.length));
+  for (let i = 0; i < checks.length; i++) {
+    if (token !== scanToken) return;
+    $('scan-text').textContent = `Checking ${checks[i].label.toLowerCase()}`;
+    items[i].classList.add('active');
+    await sleep(step);
+    if (token !== scanToken) return;
+    resolveItem(items[i], checks[i], true);
+  }
+  await sleep(350);
+  if (token !== scanToken) return;
+
+  stage.classList.remove('scanning');
+  stage.classList.add('scanned');
+  scan.hidden = true;
+  setTimeout(() => { stage.classList.remove('scanned'); $('mesh').innerHTML = ''; }, 700);
+  panel.classList.remove('locked');
+  panel.removeAttribute('aria-busy');
+  S.scanning = false;
+  const v = summarise(checks);
+  $('verdict').className = `verdict ${v.status} reveal`;
+  $('verdict').textContent = v.text;
+  recheck(); // pick up any edits made during the scan
+}
+
+function stopScan() {
+  scanToken++;
+  S.scanning = false;
+  $('stage').classList.remove('scanning', 'scanned');
+  $('scan').hidden = true;
+  $('mesh').innerHTML = '';
+  $('export-panel').classList.remove('locked');
+  $('export-panel').removeAttribute('aria-busy');
 }
 
 function renderChecks(checks) {
@@ -247,14 +342,9 @@ function renderChecks(checks) {
   $('verdict').textContent = v.text;
   const ul = $('checks');
   ul.innerHTML = '';
-  const order = { fail: 0, warn: 1, pass: 2, info: 3 };
-  for (const c of [...checks].sort((a, b) => order[a.status] - order[b.status])) {
-    const li = document.createElement('li');
-    li.className = `check ${c.status}`;
-    li.innerHTML = `<span class="ck-icon" aria-hidden="true"></span><span><strong></strong><span class="ck-d"></span></span>`;
-    li.querySelector('strong').textContent = c.label;
-    li.querySelector('.ck-d').textContent = c.detail;
-    li.setAttribute('aria-label', `${c.label}: ${c.status === 'pass' ? 'passed' : c.status === 'fail' ? 'problem' : c.status === 'warn' ? 'check' : 'note'}. ${c.detail}`);
+  for (const c of checks) {
+    const li = checkItem(c);
+    resolveItem(li, c, false);
     ul.appendChild(li);
   }
 }

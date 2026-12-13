@@ -329,3 +329,60 @@ body.editing .hero { padding-bottom: 28px; }
   *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; scroll-behavior: auto !important; }
 }
 body[data-plain] .hero, body[data-plain] .workspace { display: none; }
+
+/* ——— Photo scan sequence ——— */
+:root { --scan: #18d47b; }
+.mesh { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mesh circle { fill: var(--scan); opacity: 0; animation: dot-in .5s ease-out forwards; }
+.stage.scanned .mesh { opacity: 0; transition: opacity .6s ease; }
+@keyframes dot-in { 0% { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(2.4); } 60% { opacity: 1; } 100% { opacity: .75; transform-box: fill-box; transform-origin: center; transform: scale(1); } }
+
+.scan { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.stage.scanning .overlay { opacity: .35; transition: opacity .3s; }
+.stage.scanning::after {
+  /* faint grid while scanning */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(24,212,123,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(24,212,123,.12) 1px, transparent 1px);
+  background-size: 8% 6.2%;
+  mix-blend-mode: multiply;
+}
+.scan-line {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: var(--scan);
+  box-shadow: 0 0 10px 2px rgba(24,212,123,.85), 0 0 34px 6px rgba(24,212,123,.35);
+  animation: sweep 2.2s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+/* glowing trail behind the line; flips with direction */
+.scan-line::before {
+  content: ''; position: absolute; left: 0; right: 0; height: 70px; bottom: 100%;
+  background: linear-gradient(to top, rgba(24,212,123,.32), rgba(24,212,123,0));
+  animation: trail 2.2s steps(1, end) infinite;
+}
+@keyframes sweep { 0% { top: 0; } 50% { top: calc(100% - 3px); } 100% { top: 0; } }
+@keyframes trail { 0% { bottom: 100%; top: auto; transform: none; } 50% { bottom: auto; top: 100%; transform: scaleY(-1); } }
+.scan-status {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden;
+  background: rgba(10, 28, 44, .82); color: #fff; font: 600 .85rem/1 var(--body);
+  padding: 8px 12px; border-radius: 999px; backdrop-filter: blur(4px);
+}
+.scan-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--scan); flex: none; animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+
+/* check list states */
+.check.pending .ck-icon { border: 2px solid var(--rule); background: transparent; }
+.check.pending .ck-d { color: var(--ink-3); }
+.check.pending strong { color: var(--ink-3); }
+.check.pending.active .ck-icon { border-color: var(--rule); border-top-color: var(--scan); animation: spin .7s linear infinite; }
+.check.pending.active strong { color: var(--ink); }
+.check.just .ck-icon { animation: pop .32s cubic-bezier(.2, 1.6, .4, 1); }
+.check.just { animation: settle .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
+@keyframes settle { 0% { background: rgba(24,212,123,.12); } 100% { background: transparent; } }
+.check.fail.just { animation-name: settle-bad; }
+@keyframes settle-bad { 0% { background: rgba(178,49,42,.12); } 100% { background: transparent; } }
+.verdict.scanning { background: #e3f6ec; color: var(--pass); display: flex; align-items: center; gap: 10px; }
+.verdict.scanning::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(23,119,91,.25); border-top-color: var(--pass); animation: spin .7s linear infinite; }
+.verdict.reveal { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+.panel.locked { opacity: .5; pointer-events: none; transition: opacity .3s; }
+.panel { transition: opacity .3s; }

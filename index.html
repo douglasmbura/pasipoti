@@ -71,6 +71,11 @@
         <div class="stage" id="stage">
           <canvas id="preview" aria-label="Your passport photo preview"></canvas>
           <svg class="overlay" id="overlay" aria-hidden="true"></svg>
+          <svg class="mesh" id="mesh" aria-hidden="true"></svg>
+          <div class="scan" id="scan" hidden aria-hidden="true">
+            <div class="scan-line"></div>
+            <p class="scan-status"><span class="scan-dot"></span><span id="scan-text">Scanning your photo</span></p>
+          </div>
           <div class="busy" id="busy" hidden><div class="spinner"></div><p id="busy-text">Preparing</p></div>
         </div>
         <div class="tools" id="tools">
@@ -104,7 +109,7 @@
       <div class="side-col">
         <div class="panel" id="checks-panel">
           <h2 class="panel-title">Photo check</h2>
-          <p class="verdict" id="verdict"></p>
+          <p class="verdict" id="verdict" role="status" aria-live="polite"></p>
           <ul class="checks" id="checks"></ul>
         </div>
         <div class="panel" id="export-panel">

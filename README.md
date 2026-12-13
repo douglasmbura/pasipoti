@@ -3,9 +3,9 @@
 Make a compliant passport, visa or ID photo from a selfie, entirely in the browser. *Pasipoti* is Swahili for passport.
 
 - **Automatic**: finds the face, straightens head tilt, crops to the exact size and head height for the chosen document, and replaces the background.
-- **Checked**: head size, position, eye line, head turn, eyes open, neutral expression, lighting, sharpness, resolution, background and other people in the photo.
+- **Checked**: head size, position, eye line, head turn, eyes open (blink + eye-aspect-ratio), gaze, neutral expression, glasses (frame detection plus a one-tap question for thin or rimless frames, judged against each document's glasses rule), lighting, sharpness, resolution, background and other people in the photo.
 - **Ready to use**: digital JPEGs sized for online portals (pixel size and KB limits, e.g. DS-160 ≤ 240 KB), a 300 DPI single photo, print sheets (4×6 in, A4, Letter) as JPG or true-size PDF, and direct printing.
-- **Private**: MediaPipe models run on the device. Photos are never uploaded. A service worker caches the engine, so later visits are fast and work on weak connections.
+- **Private**: MediaPipe models run on the device. Photos are never uploaded, and a Content-Security-Policy limits the page to its own origin. This also blocks MediaPipe's built-in usage logging. A service worker caches the engine, so later visits are fast and work on weak connections.
 - **Built for search and AI assistants**: 41 pre-rendered pages (one per document plus a size table) with unique copy, requirement tables, FAQ / HowTo / Breadcrumb / WebApplication JSON-LD, canonical and Open Graph tags, `sitemap.xml`, a `robots.txt` that welcomes AI crawlers, and `llms.txt`.
 
 ## Documents

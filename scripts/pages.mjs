@@ -207,6 +207,7 @@ export function allPages(base) {
     textPage('privacy/', 'Privacy', 'Pasipoti processes your photo on your device. Nothing is uploaded or stored.', 'Privacy', `
       <p>Short version: your photo never leaves your device.</p>
       <h2>Your photos</h2><p>Face detection, cropping, background removal and the compliance check run in your browser using on-device machine-learning models. Your photo is not uploaded, stored, logged or shared. When you close the tab, it is gone.</p>
+      <p>This is enforced by your browser, not just promised: every page carries a security policy that only lets it connect to this website, so nothing — not even usage statistics — can be sent anywhere else.</p>
       <h2>Data we collect</h2><p>We do not use accounts or advertising trackers. Our host may keep standard server logs (such as IP address and pages requested) for security.</p>
       <h2>Offline use</h2><p>After your first visit, the app and its models are cached by your browser so it loads faster and works with a weak connection.</p>
       <h2>Contact</h2><p>Questions? Open an issue on our project page.</p>`),

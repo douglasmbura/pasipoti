@@ -27,7 +27,11 @@ function pasipoti() {
     },
     // Build: pre-render every page, plus sitemap, robots and llms.txt.
     closeBundle() {
-      const template = readFileSync(join(outDir, 'index.html'), 'utf8');
+      // Browser-enforced privacy: the page may only connect to its own origin. This also stops
+      // the MediaPipe library's built-in usage logging to Google (it never sends photos, but we
+      // promise that nothing leaves the device).
+      const csp = `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'" />`;
+      const template = readFileSync(join(outDir, 'index.html'), 'utf8').replace('<!--SEO-->', `${csp}\n  <!--SEO-->`);
       const pages = allPages(base);
       for (const page of pages) {
         const file = page.file ? join(outDir, page.path) : join(outDir, page.path, 'index.html');

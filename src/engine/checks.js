@@ -1,3 +1,5 @@
+import { eyeState } from './eyes.js';
+
 // Compliance checks. Each returns { id, label, status: 'pass'|'warn'|'fail'|'info', detail }.
 
 /** Lighting, sharpness and background statistics from the source image. */
@@ -60,9 +62,9 @@ function yawPitch(matrix) {
   return { yaw, pitch };
 }
 
-export function runChecks({ faces, m, stats, metrics, spec, removeBg, srcScale }) {
+export function runChecks({ faces, m, stats, metrics, spec, removeBg, srcScale, glasses, glassesAnswer }) {
   const out = [];
-  const add = (id, label, status, detail) => out.push({ id, label, status, detail });
+  const add = (id, label, status, detail, actions) => out.push({ id, label, status, detail, actions });
 
   if (!faces.length) {
     add('face', 'Face found', 'fail', 'No face found. Use a clear, front-facing photo with your whole face visible.');
@@ -102,13 +104,14 @@ export function runChecks({ faces, m, stats, metrics, spec, removeBg, srcScale }
 
   const { yaw, pitch } = yawPitch(faces[0].matrix);
   const facing = Math.abs(yaw) < 9 && Math.abs(pitch) < 12;
-  add('facing', 'Facing the camera', facing ? 'pass' : 'fail',
+  add('facing', 'Head facing forward', facing ? 'pass' : 'fail',
     facing ? 'Looking straight at the camera.' : `Your head is turned (${Math.abs(yaw) >= 9 ? `${Math.abs(yaw).toFixed(0)}° sideways` : `${Math.abs(pitch).toFixed(0)}° up or down`}). Retake facing the camera squarely.`);
 
   // Expression
+  const eyes = eyeState(faces[0]);
+  add('eyes', 'Eyes open', eyes.open.status, eyes.open.detail);
+  add('gaze', 'Eyes on the camera', eyes.gaze.status, eyes.gaze.detail);
   const s = faces[0].shapes;
-  const blink = Math.max(s.eyeBlinkLeft || 0, s.eyeBlinkRight || 0);
-  add('eyes', 'Eyes open', blink < 0.5 ? 'pass' : 'fail', blink < 0.5 ? 'Both eyes are open.' : 'Your eyes look closed. Retake with eyes open.');
   const smile = ((s.mouthSmileLeft || 0) + (s.mouthSmileRight || 0)) / 2;
   const jaw = s.jawOpen || 0;
   const neutral = smile < 0.35 && jaw < 0.2;
@@ -136,13 +139,32 @@ export function runChecks({ faces, m, stats, metrics, spec, removeBg, srcScale }
     add('background', 'Background', ok ? 'pass' : 'fail', ok ? 'Background looks plain.' : 'Background is not plain. Turn on "Replace background".');
   }
 
-  if (spec.glasses) add('glasses', 'Glasses', 'info', spec.glasses);
+  add('glasses', 'Glasses', ...glassesCheck(spec, glasses, glassesAnswer));
   return out;
+}
+
+function glassesCheck(spec, g = {}, answer = null) {
+  const rule = spec.glassesRule || 'discouraged';
+  const wearing = answer === 'yes' || (answer !== 'no' && g.detected);
+  const how = answer === 'yes' ? 'You told us you are wearing glasses.' : 'Glasses detected.';
+  if (wearing) {
+    const undo = answer === 'yes'
+      ? [{ id: 'no', label: 'No glasses after all' }]
+      : [{ id: 'no', label: "I'm not wearing glasses" }];
+    if (rule === 'banned') return ['fail', `${how} ${spec.shortCountry || 'This document'} does not accept glasses — take them off and retake the photo.`, undo];
+    if (g.glare > 0.012) return ['fail', `${how} There is glare on the lenses. Tilt the glasses slightly down or take them off.`, undo];
+    if (rule === 'discouraged') return ['warn', `${how} They are discouraged for this document — taking them off is safest.`, undo];
+    return ['warn', `${how} Allowed if your eyes are fully visible with no glare or tint.`, undo];
+  }
+  if (answer === 'no') return ['pass', 'No glasses.', [{ id: 'yes', label: 'Actually, I am' }]];
+  // Not detected and not answered: thin or rimless frames can be missed, so ask.
+  return ['ask', 'Are you wearing glasses? Thin and rimless frames can be hard to spot.',
+    [{ id: 'no', label: 'No glasses' }, { id: 'yes', label: 'Yes, I am' }]];
 }
 
 export function summarise(checks) {
   const fails = checks.filter((c) => c.status === 'fail').length;
-  const warns = checks.filter((c) => c.status === 'warn').length;
+  const warns = checks.filter((c) => c.status === 'warn' || c.status === 'ask').length;
   if (fails) return { status: 'fail', text: `${fails} problem${fails > 1 ? 's' : ''} to fix` };
   if (warns) return { status: 'warn', text: `Looks good — ${warns} thing${warns > 1 ? 's' : ''} to review` };
   return { status: 'pass', text: 'Ready — meets the requirements we can check' };

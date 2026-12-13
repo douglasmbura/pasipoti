@@ -160,7 +160,7 @@ const RAW = [
   {
     slug: 'india-passport-photo', country: 'India', iso: 'IN', region: 'Asia', doc: 'Passport',
     w: 35, h: 45, head: [25, 35], bg: ['white'], printQty: 2,
-    glasses: 'Avoid glasses with glare; dark glasses are not allowed.',
+    glasses: 'Avoid glasses with glare; dark glasses are not allowed.', glassesRule: 'discouraged',
     notes: ['4.5 × 3.5 cm colour photo on a white background.', 'Photo is usually captured at the Passport Seva Kendra; printed photos are needed for some applications and renewals abroad.'],
     source: { name: 'Passport Seva', url: 'https://www.passportindia.gov.in/' },
   },
@@ -285,12 +285,21 @@ function makeTitle(d) {
   return `${SHORT[d.country] || d.country} ${doc} photo`;
 }
 
+// banned: the document refuses glasses; discouraged: allowed but removing them is advised;
+// allowed: accepted when the eyes are clear and there is no glare.
+function glassesRule(text = '') {
+  if (/not allowed|do not wear|^no glasses|take spectacles off|^remove glasses\.?$/i.test(text.trim())) return 'banned';
+  if (/allowed (only )?(if|with)|allowed only/i.test(text)) return 'allowed';
+  return 'discouraged';
+}
+
 export const DOCUMENTS = RAW.map((d) => {
   const head = d.head || [d.h * 0.6, d.h * 0.72];
   return {
     ...d,
     head,
     headGiven: !!d.head,
+    glassesRule: d.glassesRule || (d.generic ? 'discouraged' : glassesRule(d.glasses)),
     shortCountry: SHORT[d.country] || d.country,
     title: makeTitle(d),
     bgOptions: d.bg.map((k) => ({ key: k, ...BACKGROUNDS[k] })),

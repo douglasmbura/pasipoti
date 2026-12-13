@@ -7,6 +7,7 @@ import { measureFace, autoTransform, zoomAround, rotateAround, outputMetrics, px
 import { buildPersonLayer, drawPhoto, renderToCanvas, retargetTransform, encodeJpeg, renderSheet, jpegToPdf, download, SHEETS } from '../engine/render.js';
 import { imageStats, runChecks, summarise } from '../engine/checks.js';
 import { cleanMask } from '../engine/mask.js';
+import { detectGlasses } from '../engine/eyes.js';
 import { renderSpecimen } from './specimen.js';
 import { setupCamera } from './camera.js';
 
@@ -140,6 +141,8 @@ async function handlePhoto(source) {
     S.mask = cleanMask(S.mask, S.faces[0].pts[1]);
     S.m = measureFace(S.faces[0], S.mask);
     S.stats = imageStats(S.work, S.m, rawMask);
+    S.glasses = detectGlasses(S.faces[0], S.work);
+    S.glassesAnswer = null;
     busy('Cutting out the background');
     await new Promise((r) => setTimeout(r, 0));
     S.person = buildPersonLayer(S.work, S.mask);
@@ -237,7 +240,7 @@ function computeChecks() {
   const metrics = outputMetrics(S.m, S.T, S.W, S.H);
   return runChecks({
     faces: S.faces, m: S.m, stats: S.stats, metrics, removeBg: S.removeBg, srcScale: 1,
-    spec: { ...S.spec, bgName: o.bgName },
+    spec: { ...S.spec, bgName: o.bgName }, glasses: S.glasses, glassesAnswer: S.glassesAnswer,
   });
 }
 
@@ -248,7 +251,7 @@ function recheck() {
 
 /* ——— Scan sequence: a line sweeps the photo, face points light up, checks resolve one by one ——— */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const STATUS_WORD = { pass: 'passed', fail: 'problem', warn: 'check', info: 'note' };
+const STATUS_WORD = { pass: 'passed', fail: 'problem', warn: 'check', info: 'note', ask: 'question' };
 let scanToken = 0;
 
 function checkItem(c) {
@@ -261,8 +264,23 @@ function checkItem(c) {
 
 function resolveItem(li, c, animate) {
   li.className = `check ${c.status}${animate ? ' just' : ''}`;
+  li.dataset.id = c.id;
   li.querySelector('.ck-d').textContent = c.detail;
-  li.setAttribute('aria-label', `${c.label}: ${STATUS_WORD[c.status]}. ${c.detail}`);
+  li.querySelector('.ck-actions')?.remove();
+  if (c.actions?.length) {
+    const box = document.createElement('span');
+    box.className = 'ck-actions';
+    for (const a of c.actions) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ck-btn';
+      b.dataset.check = c.id;
+      b.dataset.answer = a.id;
+      b.textContent = a.label;
+      box.appendChild(b);
+    }
+    li.querySelector('.ck-d').after(box);
+  }
 }
 
 function drawMesh() {
@@ -347,6 +365,16 @@ function renderChecks(checks) {
     resolveItem(li, c, false);
     ul.appendChild(li);
   }
+}
+
+function setupCheckActions() {
+  $('checks').addEventListener('click', (e) => {
+    const b = e.target.closest('.ck-btn');
+    if (!b || S.scanning) return;
+    if (b.dataset.check === 'glasses') S.glassesAnswer = b.dataset.answer;
+    recheck();
+    $('checks').querySelector('[data-id="glasses"] .ck-btn')?.focus();
+  });
 }
 
 function renderSwatches() {
@@ -545,6 +573,7 @@ export function start() {
   setupStage();
   setupTools();
   setupExports();
+  setupCheckActions();
   setupCamera((canvas) => handlePhoto(canvas));
   // Warm up the engine as soon as the visitor shows intent (saves mobile data for readers).
   const warm = () => loadVision().catch(() => {});

@@ -75,12 +75,14 @@ export async function analyse(work, onProgress = () => {}) {
   const n = segSrc.width * segSrc.height;
   const bg = masks[0] ? masks[0].getAsFloat32Array() : new Float32Array(n);
   const hair = masks[1] ? masks[1].getAsFloat32Array() : new Float32Array(n);
+  // Category 5 = "others (accessories)": glasses frames usually land here.
+  const acc = masks[5] ? Float32Array.from(masks[5].getAsFloat32Array()) : new Float32Array(n);
   const person = new Float32Array(n);
   const hairM = new Float32Array(n);
   for (let i = 0; i < n; i++) { person[i] = 1 - bg[i]; hairM[i] = hair[i]; }
   if (seg.close) seg.close();
   return {
     faces,
-    mask: { data: person, hair: hairM, width: segSrc.width, height: segSrc.height, scale: work.width / segSrc.width },
+    mask: { data: person, hair: hairM, acc, width: segSrc.width, height: segSrc.height, scale: work.width / segSrc.width },
   };
 }

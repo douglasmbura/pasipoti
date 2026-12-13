@@ -1,6 +1,7 @@
 // The "passport data page" specimen shown in the hero: photo slot with ICAO guides,
 // spec fields and a machine-readable zone (MRZ) generated from the chosen document.
-import { flag, sizeLabel, fmtMM } from '../data/documents.js';
+import { sizeLabel, fmtMM, docTitle, bgList, flagCode, flagImg, digitalLabel } from '../data/documents.js';
+import { t } from '../i18n/t.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -27,7 +28,7 @@ function mrzLine(s) {
 
 const ISO3 = { KE: 'KEN', NG: 'NGA', ZA: 'ZAF', GH: 'GHA', US: 'USA', CA: 'CAN', GB: 'GBR', EU: 'EUE', DE: 'D<<', FR: 'FRA', IT: 'ITA', ES: 'ESP', NL: 'NLD', IN: 'IND', CN: 'CHN', JP: 'JPN', PH: 'PHL', AE: 'ARE', SA: 'SAU', AU: 'AUS', UN: 'UNO' };
 
-export function renderSpecimen(spec) {
+export function renderSpecimen(spec, base) {
   const photo = document.getElementById('dp-photo');
   const guides = document.getElementById('dp-guides');
   const fields = document.getElementById('dp-fields');
@@ -56,16 +57,19 @@ export function renderSpecimen(spec) {
     </g>
     <text class="br-label" x="${W - 3.6}" y="${(top + chin) / 2}" text-anchor="end" dominant-baseline="middle">${spec.headGiven ? `${fmtMM(spec.head[0])}–${fmtMM(spec.head[1])} mm` : ''}</text>`;
 
-  const digital = spec.digital ? `${spec.digital.w} × ${spec.digital.h} px${spec.digital.maxKB < 2000 ? `, max ${spec.digital.maxKB} KB` : ''}` : 'Print only';
+  const d = spec.digital;
+  const digital = d ? `${d.w} × ${d.h} px${d.maxKB < 2000 ? `, ${t('sp.maxKB', { kb: d.maxKB })}` : ''}` : t('sp.printOnly');
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   fields.innerHTML = `
-    <div><dt>Document</dt><dd>${flag(spec.iso)} ${spec.generic ? spec.doc : `${spec.country} · ${spec.doc}`}</dd></div>
-    <div><dt>Photo size</dt><dd>${sizeLabel(spec)}</dd></div>
-    <div><dt>Head height</dt><dd>${spec.headGiven ? `${fmtMM(spec.head[0])}–${fmtMM(spec.head[1])} mm` : 'About 60–70% of the photo'}</dd></div>
-    <div><dt>Background</dt><dd><span class="sw" style="background:${spec.bgOptions[0].hex}"></span>${spec.generic ? 'Any plain light colour' : spec.bgOptions.map((b) => b.name).join(' or ')}</dd></div>
-    <div><dt>Online upload</dt><dd>${digital}</dd></div>`;
+    <div><dt>${esc(t('sp.document'))}</dt><dd>${flagImg(flagCode(spec.iso), base)} <span>${esc(docTitle(spec))}</span></dd></div>
+    <div><dt>${esc(t('sp.size'))}</dt><dd dir="ltr">${sizeLabel(spec)}</dd></div>
+    <div><dt>${esc(t('sp.head'))}</dt><dd>${spec.headGiven ? `<span dir="ltr">${fmtMM(spec.head[0])}–${fmtMM(spec.head[1])} mm</span>` : esc(t('sp.headAuto'))}</dd></div>
+    <div><dt>${esc(t('sp.bg'))}</dt><dd><span class="sw" style="background:${spec.bgOptions[0].hex}"></span>${esc(spec.generic ? t('sp.anyLight') : bgList(spec))}</dd></div>
+    <div><dt>${esc(t('sp.upload'))}</dt><dd>${esc(digital)}</dd></div>`;
 
   const code = ISO3[spec.iso] || 'UNO';
-  const l1 = mrzLine(spec.generic ? `P<${code}<STANDARD<PHOTO<${fmtMM(spec.w)}X${fmtMM(spec.h)}MM` : `P<${code}${spec.doc} PHOTO ${fmtMM(spec.w)}X${fmtMM(spec.h)}MM`);
-  const l2 = mrzLine(`${spec.bgOptions[0].name} BACKGROUND MADE ON DEVICE`);
+  // The MRZ is always Latin capitals, like a real passport.
+  const l1 = mrzLine(`P<${code}${spec.slug.replace(/-/g, ' ')} ${fmtMM(spec.w)}X${fmtMM(spec.h)}MM`);
+  const l2 = mrzLine(`${spec.bg[0]} BACKGROUND MADE ON DEVICE`);
   mrz.replaceChildren(...[l1, l2].map((t) => Object.assign(document.createElement('span'), { textContent: t })));
 }

@@ -1,4 +1,5 @@
 // In-browser camera capture with a face guide.
+import { t } from '../i18n/t.js';
 export function setupCamera(onCapture) {
   const dlg = document.getElementById('camera');
   const video = document.getElementById('cam-video');
@@ -14,11 +15,9 @@ export function setupCamera(onCapture) {
       video.srcObject = stream;
       video.classList.toggle('mirror', facing === 'user');
       await video.play();
-      tip.textContent = 'Fit your face inside the oval. Stand in front of a plain wall and face a window.';
+      tip.textContent = t('cam.tip');
     } catch (e) {
-      tip.textContent = e.name === 'NotAllowedError'
-        ? 'Camera access was blocked. Allow the camera in your browser settings, or upload a photo instead.'
-        : 'No camera found. Upload a photo instead.';
+      tip.textContent = t(e.name === 'NotAllowedError' ? 'cam.blocked' : 'cam.none');
     }
   }
   function stop() {

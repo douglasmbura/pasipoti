@@ -1,4 +1,5 @@
 import { eyeState } from './eyes.js';
+import { t, tn } from '../i18n/t.js';
 
 // Compliance checks. Each returns { id, label, status: 'pass'|'warn'|'fail'|'info', detail }.
 
@@ -62,110 +63,106 @@ function yawPitch(matrix) {
   return { yaw, pitch };
 }
 
-export function runChecks({ faces, m, stats, metrics, spec, removeBg, srcScale, glasses, glassesAnswer }) {
+export function runChecks({ faces, m, stats, metrics, spec, removeBg, srcScale, glasses, glassesAnswer, bgLabel }) {
   const out = [];
-  const add = (id, label, status, detail, actions) => out.push({ id, label, status, detail, actions });
+  const add = (id, labelKey, status, detail, actions) => out.push({ id, label: t(labelKey), status, detail, actions });
+  const f1 = (v) => v.toFixed(1), f0 = (v) => v.toFixed(0);
 
   if (!faces.length) {
-    add('face', 'Face found', 'fail', 'No face found. Use a clear, front-facing photo with your whole face visible.');
+    add('face', 'c.face', 'fail', t('c.face.none'));
     return out;
   }
-  add('face', 'One person in the photo', faces.length === 1 ? 'pass' : 'fail',
-    faces.length === 1 ? 'Exactly one face found.' : `${faces.length} faces found. Use a photo with only you in it — we used the largest face.`);
+  add('face', 'c.one', faces.length === 1 ? 'pass' : 'fail', faces.length === 1 ? t('c.one.pass') : t('c.one.fail', { n: faces.length }));
 
   // Head size
   const [hMin, hMax] = spec.head;
   const hs = metrics.headMM;
   const headOk = hs >= hMin - 0.3 && hs <= hMax + 0.3;
-  add('head', 'Head size', headOk ? 'pass' : spec.headGiven ? 'fail' : 'warn',
-    `Chin to crown is ${hs.toFixed(1)} mm (${spec.headGiven ? 'required' : 'recommended'} ${hMin.toFixed(0)}–${hMax.toFixed(0)} mm).${headOk ? '' : ' Use Zoom to adjust.'}`);
+  add('head', 'c.head', headOk ? 'pass' : spec.headGiven ? 'fail' : 'warn',
+    t(spec.headGiven ? 'c.head.detail' : 'c.head.detailRec', { mm: f1(hs), min: f0(hMin), max: f0(hMax) }) + (headOk ? '' : ` ${t('c.head.fix')}`));
 
   // Position
   const top = metrics.topGapMM;
   const centred = Math.abs(metrics.centerOffset) < 0.04;
   let posStatus = centred && top > 0.5 ? 'pass' : 'warn';
-  let posDetail = centred ? 'Head is centred.' : 'Head is off-centre — drag the photo to centre it.';
-  if (top <= 0.5) { posStatus = 'fail'; posDetail = 'The top of the head touches or leaves the frame. Zoom out or move the photo down.'; }
+  let posDetail = t(centred ? 'c.pos.centred' : 'c.pos.off');
+  if (top <= 0.5) { posStatus = 'fail'; posDetail = t('c.pos.top'); }
   if (spec.eyes) {
     const e = metrics.eyesFromBottomMM;
     const eyeOk = e >= spec.eyes[0] - 0.4 && e <= spec.eyes[1] + 0.4;
-    if (!eyeOk && posStatus === 'pass') { posStatus = 'warn'; }
-    posDetail += ` Eyes are ${e.toFixed(1)} mm from the bottom (required ${spec.eyes[0].toFixed(1)}–${spec.eyes[1].toFixed(1)} mm).`;
+    if (!eyeOk && posStatus === 'pass') posStatus = 'warn';
+    posDetail += ` ${t('c.pos.eyes', { mm: f1(e), min: f1(spec.eyes[0]), max: f1(spec.eyes[1]) })}`;
   }
-  add('position', 'Head position', posStatus, posDetail);
+  add('position', 'c.pos', posStatus, posDetail);
 
-  if (m.cutOff) add('crown', 'Top of head visible', 'warn', 'The top of your head may be cut off in the original. Use a photo with space above your hair.');
+  if (m.cutOff) add('crown', 'c.crown', 'warn', t('c.crown.cut'));
 
   // Pose
   const tilt = Math.abs(metrics.tiltDeg);
-  const origRoll = Math.abs(m.roll * 180 / Math.PI);
-  add('tilt', 'Head straight', tilt < 3 ? 'pass' : 'warn',
-    tilt < 3 ? (origRoll > 1.5 ? `Straightened automatically (was tilted ${origRoll.toFixed(0)}°).` : 'Eyes are level.') : `Head is tilted ${tilt.toFixed(0)}°. Use Rotate or Auto-fit.`);
+  const origRoll = Math.abs((m.roll * 180) / Math.PI);
+  add('tilt', 'c.tilt', tilt < 3 ? 'pass' : 'warn',
+    tilt < 3 ? (origRoll > 1.5 ? t('c.tilt.fixed', { deg: f0(origRoll) }) : t('c.tilt.level')) : t('c.tilt.warn', { deg: f0(tilt) }));
 
   const { yaw, pitch } = yawPitch(faces[0].matrix);
   const facing = Math.abs(yaw) < 9 && Math.abs(pitch) < 12;
-  add('facing', 'Head facing forward', facing ? 'pass' : 'fail',
-    facing ? 'Looking straight at the camera.' : `Your head is turned (${Math.abs(yaw) >= 9 ? `${Math.abs(yaw).toFixed(0)}° sideways` : `${Math.abs(pitch).toFixed(0)}° up or down`}). Retake facing the camera squarely.`);
+  add('facing', 'c.facing', facing ? 'pass' : 'fail',
+    facing ? t('c.facing.pass') : Math.abs(yaw) >= 9 ? t('c.facing.side', { deg: f0(Math.abs(yaw)) }) : t('c.facing.vert', { deg: f0(Math.abs(pitch)) }));
 
-  // Expression
+  // Eyes & expression
   const eyes = eyeState(faces[0]);
-  add('eyes', 'Eyes open', eyes.open.status, eyes.open.detail);
-  add('gaze', 'Eyes on the camera', eyes.gaze.status, eyes.gaze.detail);
+  add('eyes', 'c.eyes', eyes.open.status, t(eyes.open.key));
+  add('gaze', 'c.gaze', eyes.gaze.status, t(eyes.gaze.key));
   const s = faces[0].shapes;
   const smile = ((s.mouthSmileLeft || 0) + (s.mouthSmileRight || 0)) / 2;
   const jaw = s.jawOpen || 0;
   const neutral = smile < 0.35 && jaw < 0.2;
-  add('expression', 'Neutral expression', neutral ? 'pass' : 'warn',
-    neutral ? 'Neutral expression, mouth closed.' : smile >= 0.35 ? 'You are smiling. Most countries require a neutral expression with your mouth closed.' : 'Your mouth is open. Close your mouth for the photo.');
+  add('expression', 'c.expr', neutral ? 'pass' : 'warn', t(neutral ? 'c.expr.pass' : smile >= 0.35 ? 'c.expr.smile' : 'c.expr.open'));
 
   // Lighting
   const bright = stats.mean;
-  let lightStatus = 'pass', lightDetail = 'Face is evenly lit.';
-  if (bright < 70) { lightStatus = 'warn'; lightDetail = 'The face is dark. Face a window or light source.'; }
-  else if (bright > 215) { lightStatus = 'warn'; lightDetail = 'The face is overexposed. Move away from direct light.'; }
-  else if (stats.evenness > 0.28) { lightStatus = 'warn'; lightDetail = 'One side of your face is in shadow. Face the light evenly.'; }
-  add('lighting', 'Lighting', lightStatus, lightDetail);
+  let lightStatus = 'pass', lightKey = 'c.light.pass';
+  if (bright < 70) { lightStatus = 'warn'; lightKey = 'c.light.dark'; }
+  else if (bright > 215) { lightStatus = 'warn'; lightKey = 'c.light.bright'; }
+  else if (stats.evenness > 0.28) { lightStatus = 'warn'; lightKey = 'c.light.shadow'; }
+  add('lighting', 'c.light', lightStatus, t(lightKey));
 
-  add('sharp', 'Sharp focus', stats.lapVar > 40 ? 'pass' : 'warn', stats.lapVar > 40 ? 'The photo is in focus.' : 'The photo looks blurry. Hold the camera steady and tap to focus.');
+  add('sharp', 'c.sharp', stats.lapVar > 40 ? 'pass' : 'warn', t(stats.lapVar > 40 ? 'c.sharp.pass' : 'c.sharp.warn'));
 
   const up = metrics.upscale * (1 / srcScale);
-  add('resolution', 'Resolution', up < 1.25 ? 'pass' : up < 2 ? 'warn' : 'fail',
-    up < 1.25 ? 'Enough detail for 300 DPI printing.' : 'Your photo is low resolution and will look soft when printed. Use the original camera photo, not a screenshot.');
+  add('resolution', 'c.res', up < 1.25 ? 'pass' : up < 2 ? 'warn' : 'fail', t(up < 1.25 ? 'c.res.pass' : 'c.res.warn'));
 
   // Background
-  if (removeBg) add('background', 'Background', 'pass', `Replaced with a plain ${spec.bgName.toLowerCase()} background.`);
+  if (removeBg) add('background', 'c.bg', 'pass', t('c.bg.replaced', { name: bgLabel }));
   else {
     const ok = stats.bgStd < 14;
-    add('background', 'Background', ok ? 'pass' : 'fail', ok ? 'Background looks plain.' : 'Background is not plain. Turn on "Replace background".');
+    add('background', 'c.bg', ok ? 'pass' : 'fail', t(ok ? 'c.bg.plain' : 'c.bg.busy'));
   }
 
-  add('glasses', 'Glasses', ...glassesCheck(spec, glasses, glassesAnswer));
+  add('glasses', 'c.glasses', ...glassesCheck(spec, glasses, glassesAnswer));
   return out;
 }
 
 function glassesCheck(spec, g = {}, answer = null) {
   const rule = spec.glassesRule || 'discouraged';
   const wearing = answer === 'yes' || (answer !== 'no' && g.detected);
-  const how = answer === 'yes' ? 'You told us you are wearing glasses.' : 'Glasses detected.';
+  const how = t(answer === 'yes' ? 'c.gl.told' : 'c.gl.detected');
+  const act = (id, key) => ({ id, label: t(key) });
   if (wearing) {
-    const undo = answer === 'yes'
-      ? [{ id: 'no', label: 'No glasses after all' }]
-      : [{ id: 'no', label: "I'm not wearing glasses" }];
-    if (rule === 'banned') return ['fail', `${how} ${spec.shortCountry || 'This document'} does not accept glasses — take them off and retake the photo.`, undo];
-    if (g.glare > 0.012) return ['fail', `${how} There is glare on the lenses. Tilt the glasses slightly down or take them off.`, undo];
-    if (rule === 'discouraged') return ['warn', `${how} They are discouraged for this document — taking them off is safest.`, undo];
-    return ['warn', `${how} Allowed if your eyes are fully visible with no glare or tint.`, undo];
+    const undo = [act('no', answer === 'yes' ? 'c.gl.btnNoAfterAll' : 'c.gl.btnNotWearing')];
+    if (rule === 'banned') return ['fail', `${how} ${t('c.gl.banned')}`, undo];
+    if (g.glare > 0.012) return ['fail', `${how} ${t('c.gl.glare')}`, undo];
+    if (rule === 'discouraged') return ['warn', `${how} ${t('c.gl.discouraged')}`, undo];
+    return ['warn', `${how} ${t('c.gl.allowed')}`, undo];
   }
-  if (answer === 'no') return ['pass', 'No glasses.', [{ id: 'yes', label: 'Actually, I am' }]];
+  if (answer === 'no') return ['pass', t('c.gl.none'), [act('yes', 'c.gl.btnActually')]];
   // Not detected and not answered: thin or rimless frames can be missed, so ask.
-  return ['ask', 'Are you wearing glasses? Thin and rimless frames can be hard to spot.',
-    [{ id: 'no', label: 'No glasses' }, { id: 'yes', label: 'Yes, I am' }]];
+  return ['ask', t('c.gl.ask'), [act('no', 'c.gl.btnNo'), act('yes', 'c.gl.btnYes')]];
 }
 
 export function summarise(checks) {
   const fails = checks.filter((c) => c.status === 'fail').length;
   const warns = checks.filter((c) => c.status === 'warn' || c.status === 'ask').length;
-  if (fails) return { status: 'fail', text: `${fails} problem${fails > 1 ? 's' : ''} to fix` };
-  if (warns) return { status: 'warn', text: `Looks good — ${warns} thing${warns > 1 ? 's' : ''} to review` };
-  return { status: 'pass', text: 'Ready — meets the requirements we can check' };
+  if (fails) return { status: 'fail', text: tn('chk.verdictFail', fails) };
+  if (warns) return { status: 'warn', text: tn('chk.verdictWarn', warns) };
+  return { status: 'pass', text: t('chk.verdictPass') };
 }

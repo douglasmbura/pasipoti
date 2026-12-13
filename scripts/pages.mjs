@@ -1,6 +1,21 @@
-// Builds every pre-rendered page (HTML head + content) from the documents database.
-import { DOCUMENTS, BY_SLUG, REGIONS, sizeLabel, fmtMM, flag } from '../src/data/documents.js';
+// Builds every pre-rendered page in every language (head, content, hreflang, JSON-LD),
+// plus sitemap, robots.txt and llms.txt.
+import { DOCUMENTS, BY_SLUG, REGIONS, sizeLabel, fmtMM, docTitle, docTitleLc, bgList, bgName, glassesText, digitalLabel, flagCode, flagImg } from '../src/data/documents.js';
+import { LANGS, LANG, langPrefix } from '../src/i18n/langs.js';
+import { setLang, t } from '../src/i18n/t.js';
+import en from '../src/i18n/en.js';
+import zh from '../src/i18n/zh.js';
+import hi from '../src/i18n/hi.js';
+import es from '../src/i18n/es.js';
+import fr from '../src/i18n/fr.js';
+import ar from '../src/i18n/ar.js';
+import bn from '../src/i18n/bn.js';
+import pt from '../src/i18n/pt.js';
+import ru from '../src/i18n/ru.js';
+import ur from '../src/i18n/ur.js';
+import sw from '../src/i18n/sw.js';
 
+const DICTS = { en, zh, hi, es, fr, ar, bn, pt, ru, ur, sw };
 export const SITE_NAME = 'Pasipoti';
 export const SITE_URL = (process.env.SITE_URL || 'https://douglasmbura.github.io/pasipoti').replace(/\/$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -8,19 +23,29 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const px = (mm) => Math.round((mm / 25.4) * 300);
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+const use = (code) => setLang(code, DICTS[code]);
+const url = (code, path) => `${SITE_URL}/${langPrefix(code)}${path}`;
 
-function head({ title, description, path, noindex, jsonld = [] }) {
-  const url = `${SITE_URL}/${path}`;
+function head(page) {
+  const { title, description, path, noindex, jsonld = [], lang } = page;
+  const L = LANG[lang];
+  const alternates = noindex ? [] : [
+    ...LANGS.map((l) => `<link rel="alternate" hreflang="${l.hreflang}" href="${url(l.code, path)}" />`),
+    `<link rel="alternate" hreflang="x-default" href="${url('en', path)}" />`,
+  ];
   return [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
-    `<link rel="canonical" href="${url}" />`,
+    `<link rel="canonical" href="${url(lang, path)}" />`,
+    ...alternates,
     noindex ? '<meta name="robots" content="noindex" />' : '<meta name="robots" content="index, follow, max-image-preview:large" />',
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
+    `<meta property="og:locale" content="${L.og}" />`,
+    ...LANGS.filter((l) => l.code !== lang).map((l) => `<meta property="og:locale:alternate" content="${l.og}" />`),
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
-    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:url" content="${url(lang, path)}" />`,
     `<meta property="og:image" content="${SITE_URL}/og.png" />`,
     `<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
@@ -31,38 +56,38 @@ function head({ title, description, path, noindex, jsonld = [] }) {
   ].join('\n  ');
 }
 
-const APP_LD = {
-  '@context': 'https://schema.org', '@type': 'WebApplication', name: `${SITE_NAME} passport photo maker`,
-  url: `${SITE_URL}/`, applicationCategory: 'PhotographyApplication', operatingSystem: 'Any (runs in the browser)',
+const appLd = (lang, name, path) => ({
+  '@context': 'https://schema.org', '@type': 'WebApplication', name, url: url(lang, path), inLanguage: LANG[lang].hreflang,
+  applicationCategory: 'PhotographyApplication', operatingSystem: 'Any',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  featureList: ['Automatic face detection and cropping', 'Background removal', 'Compliance check', 'Print sheets (4×6, A4, Letter)', 'Digital files sized for online applications', 'Works offline after first load; photos never leave the device'],
-};
+  featureList: [t('how.1h'), t('how.2h'), t('how.3h'), t('chk.title'), t('dl.sheet'), t('priv.h')],
+});
 
-function crumbs(items) {
+function crumbs(lang, items) {
   return {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-    itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE_URL}/${path}` })),
+    itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url(lang, path) })),
   };
 }
 
-const steps = `
+const steps = () => `
   <ol class="steps">
-    <li><h3>Choose your document</h3><p>Pick the country and document. We load the exact size, head height and background it needs.</p></li>
-    <li><h3>Add a photo</h3><p>Upload a photo or use your camera. We find your face, straighten it, crop it to size and replace the background.</p></li>
-    <li><h3>Check and download</h3><p>See what passes and what to fix, then download a file for online forms or a sheet to print at any photo shop.</p></li>
+    <li><h3>${esc(t('how.1h'))}</h3><p>${esc(t('how.1p'))}</p></li>
+    <li><h3>${esc(t('how.2h'))}</h3><p>${esc(t('how.2p'))}</p></li>
+    <li><h3>${esc(t('how.3h'))}</h3><p>${esc(t('how.3p'))}</p></li>
   </ol>`;
 
-const privacy = `
+const privacy = () => `
   <div class="privacy-band">
-    <h2>Your face stays on your phone</h2>
-    <p>Every step — face detection, cropping, background removal — runs inside your browser. Your photo is never uploaded, stored or seen by anyone. You can even switch to airplane mode after the page loads.</p>
+    <h2>${esc(t('priv.h'))}</h2>
+    <p>${esc(t('priv.p'))}</p>
   </div>`;
 
-function docIndex(filter = () => true, base) {
+function docIndex(filter, home, base) {
   return `<div class="doc-index">${REGIONS.map((r) => {
     const items = DOCUMENTS.filter((d) => d.region === r && filter(d));
     if (!items.length) return '';
-    return `<div><h3>${esc(r)}</h3><ul>${items.map((d) => `<li><a href="${base}${d.slug}/"><span class="dl-name">${flag(d.iso)} ${esc(d.title)}</span><span class="dl-size">${esc(sizeLabel(d))}</span></a></li>`).join('')}</ul></div>`;
+    return `<div><h3>${esc(t(`region.${r}`))}</h3><ul>${items.map((d) => `<li><a href="${home}${d.slug}/"><span class="dl-name">${flagImg(flagCode(d.iso), base)}<span>${esc(docTitle(d))}</span></span><span class="dl-size" dir="ltr">${esc(sizeLabel(d))}</span></a></li>`).join('')}</ul></div>`;
   }).join('')}</div>`;
 }
 
@@ -73,166 +98,176 @@ function faqBlock(qas) {
   };
 }
 
+const breadcrumb = (home, items) => `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${home}">${esc(t('nav.home'))}</a>${items.map(([n, h]) => ` / ${h ? `<a href="${home}${h}">${esc(n)}</a>` : esc(n)}`).join('')}</nav>`;
+
 /* ——— Home ——— */
-function homePage(base) {
-  const faq = faqBlock([
-    ['Is this passport photo maker free?', 'Yes. Making, checking and downloading your photo is free, with no watermark and no sign-up.'],
-    ['Is my photo uploaded anywhere?', 'No. The face detection and background removal run on your own device, in your browser. Your photo is never sent to a server.'],
-    ['Will my photo be accepted?', 'The tool sets the exact size, head height and background for your document and checks pose, expression, lighting and sharpness. Officials make the final decision, so follow the tips shown and check the official requirements linked on each page.'],
-    ['How do I print passport photos at home or at a shop?', 'Download the print sheet (4×6 in, A4 or Letter) as a JPG or PDF and print it at 100% scale ("actual size"). A 4×6 in print at a pharmacy or photo shop gives you several photos for very little.'],
-    ['What is the standard passport photo size?', 'Most countries use 35 × 45 mm (the ICAO standard). The United States, India e-Visa and some others use 2 × 2 inches (51 × 51 mm). Kenya uses 50 × 50 mm.'],
-    ['Can I take the photo with my phone?', 'Yes. Stand in front of a plain wall facing a window, ask someone to hold the phone at eye level about 1–1.5 m away, and keep a neutral expression with both eyes open.'],
-  ]);
+function homePage(lang, home, base) {
+  const faq = faqBlock([1, 2, 3, 4, 5, 6].map((i) => [t(`hfaq.${i}q`), t(`hfaq.${i}a`)]));
   return {
     path: '', doc: '35x45-mm-photo',
-    title: 'Free Passport Photo Maker — Passport & Visa Photos Online | Pasipoti',
-    description: 'Make a passport, visa or ID photo from a selfie in seconds. Correct size for 30+ documents (Kenya, US, UK, Schengen, Nigeria…), background removal, compliance check and print sheets. Free and private.',
-    h1: `<h1 id="page-h1">Passport photos that pass, made on your phone</h1><p class="lede">Pick your document, add a selfie, and get a correctly sized photo with a clean background — checked against the rules and ready to upload or print.</p>`,
+    title: t('meta.homeTitle'),
+    description: t('meta.homeDesc'),
+    h1: `<h1 id="page-h1">${esc(t('home.h1'))}</h1><p class="lede">${esc(t('home.lede'))}</p>`,
     content: `
-      <section id="how"><h2>How it works</h2>${steps}</section>
-      <section><h2>Photo sizes by country</h2><p class="prose">Each document has its own rules. Choose yours to see the exact requirements and make your photo.</p>${docIndex(() => true, base)}</section>
-      <section>${privacy}</section>
-      <section><h2>Common questions</h2>${faq.html}</section>`,
-    jsonld: [APP_LD, faq.ld,
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: `${SITE_URL}/` },
+      <section id="how"><h2>${esc(t('how.h'))}</h2>${steps()}</section>
+      <section><h2>${esc(t('home.sizesH'))}</h2><p class="prose">${esc(t('home.sizesP'))}</p>${docIndex(() => true, home, base)}</section>
+      <section>${privacy()}</section>
+      <section><h2>${esc(t('home.faqH'))}</h2>${faq.html}</section>`,
+    jsonld: [appLd(lang, SITE_NAME, ''), faq.ld,
+      { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: url(lang, ''), inLanguage: LANG[lang].hreflang },
       { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` }],
   };
 }
 
 /* ——— Document pages ——— */
-function docPage(d, base) {
+function docPage(d, lang, home, base) {
   const size = sizeLabel(d);
-  const bgNames = d.bgOptions.map((b) => b.name.toLowerCase()).join(' or ');
-  const headTxt = d.headGiven ? `${fmtMM(d.head[0])}–${fmtMM(d.head[1])} mm from chin to top of head` : 'About 60–70% of the photo height';
-  const digital = d.digital;
+  const title = docTitle(d);
+  const titleLc = docTitleLc(d);
+  const bgs = bgList(d).toLowerCase();
+  const headTxt = d.headGiven ? t('doc.row.headMM', { min: fmtMM(d.head[0]), max: fmtMM(d.head[1]) }) : t('sp.headAuto');
+  const dg = d.digital;
+  const kb = dg ? [dg.maxKB < 5000 && t('doc.row.maxKB', { kb: dg.maxKB }), dg.minKB && t('doc.row.minKB', { kb: dg.minKB })].filter(Boolean).join(', ') : '';
   const rows = [
-    ['Photo size', size],
-    ['Size in pixels (300 DPI)', `${px(d.w)} × ${px(d.h)} px`],
-    ['Head height', headTxt],
-    d.eyes && ['Eye position', `${fmtMM(d.eyes[0])}–${fmtMM(d.eyes[1])} mm from the bottom of the photo`],
-    ['Background', `Plain ${bgNames}, no shadows or patterns`],
-    digital && ['Online upload', `${digital.w} × ${digital.h} px JPEG${digital.maxKB < 5000 ? `, up to ${digital.maxKB} KB` : ''}${digital.minKB ? `, at least ${digital.minKB} KB` : ''}`],
-    d.printQty > 0 && ['Printed copies', `${d.printQty}`],
-    ['Expression', 'Neutral, mouth closed, both eyes open and looking at the camera'],
-    d.glasses && ['Glasses', d.glasses],
+    ['doc.row.size', size],
+    ['doc.row.px', `${px(d.w)} × ${px(d.h)} px`],
+    ['doc.row.head', headTxt],
+    d.eyes && ['doc.row.eyes', t('doc.row.eyesMM', { min: fmtMM(d.eyes[0]), max: fmtMM(d.eyes[1]) })],
+    ['doc.row.bg', t('doc.row.bgVal', { bg: bgs })],
+    dg && ['doc.row.upload', `${digitalLabel(dg)}: ${t('doc.row.uploadVal', { w: dg.w, h: dg.h })}${kb ? `, ${kb}` : ''}`],
+    d.printQty > 0 && ['doc.row.copies', String(d.printQty)],
+    ['doc.row.expr', t('doc.row.exprVal')],
+    ['doc.row.glasses', glassesText(d)],
   ].filter(Boolean);
 
-  const name = d.generic ? d.doc : d.title;
-  const intro = d.generic
-    ? `Make a ${size} photo from any picture. Choose the background, check the head size and download a file for printing or online use.`
-    : `Make a ${size} ${d.title.replace(/ photo$/, '')} photo with a ${bgNames} background from any selfie. We check it against the official rules${digital ? ', size the file for online upload' : ''} and lay it out for printing.`;
+  const intro = d.generic ? t('doc.introGeneric', { size }) : t('doc.intro', { size, title, titleLc, bg: bgs });
 
   const qas = [
-    [`What size is a ${name.replace(/ photo$/, '')} photo?`, `${size}${d.headGiven ? `, with the head measuring ${headTxt}` : ''}. At 300 DPI that is ${px(d.w)} × ${px(d.h)} pixels.`],
-    [`What background colour is needed?`, `A plain ${bgNames} background with no shadows, patterns or objects. The tool replaces your background automatically.`],
+    [t('dfaq.sizeQ', { title, titleLc }), d.headGiven ? t('dfaq.sizeAHead', { size, head: headTxt, px: `${px(d.w)} × ${px(d.h)}` }) : t('dfaq.sizeA', { size, px: `${px(d.w)} × ${px(d.h)}` })],
+    [t('dfaq.bgQ'), t('dfaq.bgA', { bg: bgs })],
+    [t('dfaq.glassesQ'), glassesText(d)],
   ];
-  if (d.glasses) qas.push(['Can I wear glasses?', d.glasses]);
-  if (digital) qas.push([`What photo size do I need for the online application?`, `${digital.label}: ${digital.w} × ${digital.h} pixels, JPEG${digital.maxKB < 5000 ? `, ${digital.maxKB} KB or smaller` : ''}. Use "Download JPG" under "For online applications" — the file is sized automatically.`]);
-  qas.push(['Can I take this photo at home with my phone?', `Yes. Stand about half a metre in front of a plain light wall, face a window so your face is evenly lit, and have someone hold the phone at eye level about 1–1.5 m away. Keep a neutral expression and look straight at the camera.`]);
-  if (d.printQty) qas.push(['How do I print it?', `Download the print sheet as JPG or PDF and print it at 100% scale (actual size) on 4×6 in photo paper or A4. Cut along the guide lines — you need ${d.printQty}.`]);
-  qas.push(['Is it free and private?', 'Yes. The photo is made on your device and never uploaded. There is no watermark and no sign-up.']);
+  if (dg) qas.push([t('dfaq.uploadQ'), t('dfaq.uploadA', { label: digitalLabel(dg), w: dg.w, h: dg.h, kb: kb ? `, ${kb}` : '' })]);
+  qas.push([t('dfaq.phoneQ'), t('dfaq.phoneA')]);
+  if (d.printQty) qas.push([t('dfaq.printQ'), t('dfaq.printA', { n: d.printQty })]);
+  qas.push([t('dfaq.freeQ'), t('dfaq.freeA')]);
   const faq = faqBlock(qas);
 
-  const related = DOCUMENTS.filter((x) => x.slug !== d.slug && (x.country === d.country || (Math.abs(x.w - d.w) < 0.5 && Math.abs(x.h - d.h) < 0.5))).slice(0, 8);
-
-  const tips = `
-    <ul>
-      <li>Use a plain wall if you can — even with background replacement, a simple background gives the cleanest edges around your hair.</li>
-      <li>Face a window or soft light so there are no shadows on one side of your face.</li>
-      <li>Keep your head straight, shoulders square to the camera, hair away from your eyes.</li>
-      <li>Hold the phone at eye level about 1–1.5 m away. Arm's-length selfies distort the face.</li>
-      <li>Wear everyday clothes that contrast with the background${d.bg[0] === 'white' ? ' — avoid white tops on a white background' : ''}. No hats or uniforms (religious head coverings are usually allowed if your face is fully visible).</li>
-      ${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}
-    </ul>`;
+  const related = DOCUMENTS.filter((x) => x.slug !== d.slug && (x.iso === d.iso || (Math.abs(x.w - d.w) < 0.5 && Math.abs(x.h - d.h) < 0.5))).slice(0, 8);
+  const tips = `<ul>${[1, 2, 3, 4, 5].map((i) => `<li>${esc(t(`doc.tip${i}`))}</li>`).join('')}${d.notes.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul>`;
 
   return {
     path: `${d.slug}/`, doc: d.slug,
-    title: d.generic ? `${d.doc} maker — free passport size photo online | Pasipoti` : `${d.title} (${size}) — free online maker | Pasipoti`,
-    description: `${intro} Free, private, no sign-up.`.slice(0, 300),
-    h1: `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${base}">Home</a> / <a href="${base}photo-sizes/">Photo sizes</a> / ${esc(d.title)}</nav><h1 id="page-h1">${esc(d.title)}${d.generic ? '' : ' maker'}</h1><p class="lede">${esc(intro)}</p>`,
+    title: t('meta.docTitle', { title, titleLc, size }),
+    description: `${intro} ${t('meta.docSuffix')}`.slice(0, 300),
+    h1: `${breadcrumb(home, [[t('nav.sizes'), 'photo-sizes/'], [title]])}<h1 id="page-h1">${esc(t('doc.h1', { title, titleLc }))}</h1><p class="lede">${esc(intro)}</p>`,
     content: `
-      <section><h2>${esc(name.replace(/ maker$/, ''))} requirements</h2>
-        <table class="req-table"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
-        <p class="source">Official source: <a href="${esc(d.source.url)}" rel="nofollow noopener" target="_blank">${esc(d.source.name)}</a>. Requirements change — check before you apply.</p>
+      <section><h2>${esc(t('doc.reqH', { title, titleLc }))}</h2>
+        <table class="req-table"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${esc(t(k))}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+        <p class="source">${esc(t('doc.source'))} <a href="${esc(d.source.url)}" rel="nofollow noopener" target="_blank">${esc(d.source.name)}</a>. ${esc(t('doc.sourceNote'))}</p>
       </section>
-      <section class="prose"><h2>How to take a good ${esc(name.replace(/ maker$/, ''))} at home</h2>${tips}</section>
-      <section id="how"><h2>How it works</h2>${steps}</section>
-      <section>${privacy}</section>
-      <section><h2>Questions about the ${esc(name.replace(/ maker$/, ''))}</h2>${faq.html}</section>
-      ${related.length ? `<section><h2>Related photo sizes</h2>${docIndex((x) => related.includes(x), base)}</section>` : ''}`,
+      <section class="prose"><h2>${esc(t('doc.tipsH', { title, titleLc }))}</h2>${tips}</section>
+      <section id="how"><h2>${esc(t('how.h'))}</h2>${steps()}</section>
+      <section>${privacy()}</section>
+      <section><h2>${esc(t('doc.faqH', { title, titleLc }))}</h2>${faq.html}</section>
+      ${related.length ? `<section><h2>${esc(t('doc.relatedH'))}</h2>${docIndex((x) => related.includes(x), home, base)}</section>` : ''}`,
     jsonld: [
-      { ...APP_LD, name: `${d.title} maker`, url: `${SITE_URL}/${d.slug}/` },
+      appLd(lang, t('doc.h1', { title, titleLc }), `${d.slug}/`),
       faq.ld,
-      crumbs([['Home', ''], ['Photo sizes', 'photo-sizes/'], [d.title, `${d.slug}/`]]),
+      crumbs(lang, [[t('nav.home'), ''], [t('nav.sizes'), 'photo-sizes/'], [title, `${d.slug}/`]]),
       {
-        '@context': 'https://schema.org', '@type': 'HowTo', name: `How to make a ${d.title} online`,
-        totalTime: 'PT2M',
-        supply: [{ '@type': 'HowToSupply', name: 'A phone or camera photo of your face' }],
-        step: [
-          { '@type': 'HowToStep', name: 'Choose the document', text: `Select ${d.title} (${size}).` },
-          { '@type': 'HowToStep', name: 'Add your photo', text: 'Upload a photo or take one with your camera. The face is detected, straightened and cropped automatically.' },
-          { '@type': 'HowToStep', name: 'Check and download', text: 'Review the compliance checks, then download the digital file or a print sheet.' },
-        ],
+        '@context': 'https://schema.org', '@type': 'HowTo', name: t('howto.name', { title, titleLc }), inLanguage: LANG[lang].hreflang, totalTime: 'PT2M',
+        supply: [{ '@type': 'HowToSupply', name: t('howto.supply') }],
+        step: [1, 2, 3].map((i) => ({ '@type': 'HowToStep', name: t(`how.${i}h`), text: t(`how.${i}p`) })),
       },
     ],
   };
 }
 
 /* ——— Static pages ——— */
-function sizesPage(base) {
-  const rows = DOCUMENTS.map((d) => `<tr><td><a href="${base}${d.slug}/">${flag(d.iso)} ${esc(d.title)}</a></td><td>${esc(sizeLabel(d))}</td><td>${d.headGiven ? `${fmtMM(d.head[0])}–${fmtMM(d.head[1])} mm` : '—'}</td><td>${esc(d.bgOptions.map((b) => b.name).join(', '))}</td></tr>`).join('');
+function sizesPage(lang, home, base) {
+  const rows = DOCUMENTS.map((d) => `<tr><td><a href="${home}${d.slug}/" class="dl-name">${flagImg(flagCode(d.iso), base)}<span>${esc(docTitle(d))}</span></a></td><td dir="ltr">${esc(sizeLabel(d))}</td><td dir="ltr">${d.headGiven ? `${fmtMM(d.head[0])}–${fmtMM(d.head[1])} mm` : '—'}</td><td>${esc(d.bg.map(bgName).join(', '))}</td></tr>`).join('');
   return {
     path: 'photo-sizes/', doc: '35x45-mm-photo',
-    title: 'Passport & visa photo sizes by country (2026 table) | Pasipoti',
-    description: `Passport, visa and ID photo sizes for ${DOCUMENTS.length} documents: size in mm and pixels, head height and background colour for each country.`,
-    h1: `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${base}">Home</a> / Photo sizes</nav><h1 id="page-h1">Passport and visa photo sizes by country</h1><p class="lede">Size, head height and background for every document we support. Choose one to make your photo.</p>`,
-    content: `<section><h2>All sizes</h2><div style="overflow-x:auto"><table class="req-table" style="max-width:none"><thead><tr><th>Document</th><th>Size</th><th>Head height</th><th>Background</th></tr></thead><tbody>${rows}</tbody></table></div></section>
-      <section><h2>Browse by region</h2>${docIndex(() => true, base)}</section>`,
-    jsonld: [crumbs([['Home', ''], ['Photo sizes', 'photo-sizes/']]), {
+    title: t('sizes.title'),
+    description: t('sizes.desc', { n: DOCUMENTS.length }),
+    h1: `${breadcrumb(home, [[t('nav.sizes')]])}<h1 id="page-h1">${esc(t('sizes.h1'))}</h1><p class="lede">${esc(t('sizes.lede'))}</p>`,
+    content: `<section><h2>${esc(t('sizes.allH'))}</h2><div class="table-scroll"><table class="req-table wide"><thead><tr><th>${esc(t('sizes.col.doc'))}</th><th>${esc(t('sizes.col.size'))}</th><th>${esc(t('sizes.col.head'))}</th><th>${esc(t('sizes.col.bg'))}</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+      <section><h2>${esc(t('sizes.regionH'))}</h2>${docIndex(() => true, home, base)}</section>`,
+    jsonld: [crumbs(lang, [[t('nav.home'), ''], [t('nav.sizes'), 'photo-sizes/']]), {
       '@context': 'https://schema.org', '@type': 'ItemList',
-      itemListElement: DOCUMENTS.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: `${d.title} (${sizeLabel(d)})`, url: `${SITE_URL}/${d.slug}/` })),
+      itemListElement: DOCUMENTS.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: `${docTitle(d)} (${sizeLabel(d)})`, url: url(lang, `${d.slug}/`) })),
     }],
   };
 }
 
-function textPage(path, title, description, h1, body) {
-  return { path, doc: '35x45-mm-photo', title: `${title} | Pasipoti`, description, h1: '', content: `<section class="page"><h1 id="page-h1">${esc(h1)}</h1>${body}</section>`, jsonld: [], plain: true };
+function textPage(path, titleKey, descKey, h1Key, parts) {
+  const body = parts.map(([tag, key]) => `<${tag}>${esc(t(key))}</${tag}>`).join('\n');
+  return { path, doc: '35x45-mm-photo', title: `${t(titleKey)} | Pasipoti`, description: t(descKey), h1: '', content: `<section class="page"><h1 id="page-h1">${esc(t(h1Key))}</h1>${body}</section>`, jsonld: [], plain: true };
 }
 
+function langMenu(lang, path, base) {
+  const cur = LANG[lang];
+  return `<details class="lang" id="lang-menu">
+      <summary aria-label="${esc(t('nav.language'))}: ${esc(cur.name)}">${flagImg(cur.flag, base)}<span class="lang-name">${esc(cur.name)}</span><svg class="pk-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></summary>
+      <ul class="lang-list">${LANGS.map((l) => `<li><a href="${base}${langPrefix(l.code)}${path}" hreflang="${l.hreflang}" lang="${l.code}" dir="${l.dir}"${l.code === lang ? ' aria-current="true"' : ''}>${flagImg(l.flag, base)}<span>${esc(l.name)}</span></a></li>`).join('')}</ul>
+    </details>`;
+}
+
+/** All pages for all languages. */
 export function allPages(base) {
-  return [
-    homePage(base),
-    ...DOCUMENTS.map((d) => docPage(d, base)),
-    sizesPage(base),
-    textPage('privacy/', 'Privacy', 'Pasipoti processes your photo on your device. Nothing is uploaded or stored.', 'Privacy', `
-      <p>Short version: your photo never leaves your device.</p>
-      <h2>Your photos</h2><p>Face detection, cropping, background removal and the compliance check run in your browser using on-device machine-learning models. Your photo is not uploaded, stored, logged or shared. When you close the tab, it is gone.</p>
-      <p>This is enforced by your browser, not just promised: every page carries a security policy that only lets it connect to this website, so nothing — not even usage statistics — can be sent anywhere else.</p>
-      <h2>Data we collect</h2><p>We do not use accounts or advertising trackers. Our host may keep standard server logs (such as IP address and pages requested) for security.</p>
-      <h2>Offline use</h2><p>After your first visit, the app and its models are cached by your browser so it loads faster and works with a weak connection.</p>
-      <h2>Contact</h2><p>Questions? Open an issue on our project page.</p>`),
-    textPage('about/', 'About', 'Pasipoti makes passport, visa and ID photos in the browser — free and private.', 'About Pasipoti', `
-      <p>"Pasipoti" is Swahili for passport. We built it because getting a compliant passport photo should not mean a trip to a studio, a queue, or uploading your face to a stranger's server.</p>
-      <p>Pasipoti uses on-device face landmark detection and person segmentation to crop, straighten and clean up your photo to the exact specification of your document, then checks it against the rules that can be measured automatically.</p>
-      <h2>Accuracy</h2><p>We take specifications from official government sources and link them on every page. Requirements change and individual officers have discretion, so always confirm with the official source before applying.</p>
-      <h2>Not affiliated</h2><p>Pasipoti is independent and not affiliated with any government or embassy.</p>`),
-    { ...textPage('404.html', 'Page not found', 'This page does not exist.', 'Page not found', `<p>That page does not exist. <a href="${base}">Make a passport photo</a> or <a href="${base}photo-sizes/">browse photo sizes</a>.</p>`), noindex: true, file: true },
-  ];
+  const out = [];
+  for (const L of LANGS) {
+    use(L.code);
+    const home = `${base}${langPrefix(L.code)}`;
+    const pages = [
+      homePage(L.code, home, base),
+      ...DOCUMENTS.map((d) => docPage(d, L.code, home, base)),
+      sizesPage(L.code, home, base),
+      textPage('privacy/', 'privacy.title', 'privacy.desc', 'privacy.title', [['p', 'privacy.p1'], ['h2', 'privacy.h2'], ['p', 'privacy.p2'], ['p', 'privacy.p3'], ['h2', 'privacy.h3'], ['p', 'privacy.p4'], ['h2', 'privacy.h4'], ['p', 'privacy.p5']]),
+      textPage('about/', 'about.title', 'about.desc', 'about.h1', [['p', 'about.p1'], ['p', 'about.p2'], ['h2', 'about.h2'], ['p', 'about.p3'], ['h2', 'about.h3'], ['p', 'about.p4']]),
+    ];
+    for (const p of pages) out.push({ ...p, lang: L.code, home });
+  }
+  use('en');
+  out.push({
+    ...textPage('404.html', 'nf.title', 'nf.p', 'nf.title', [['p', 'nf.p']]), lang: 'en', home: base, noindex: true, file: true,
+    content: `<section class="page"><h1 id="page-h1">${esc(t('nf.title'))}</h1><p>${esc(t('nf.p'))} <a href="${base}">${esc(t('nf.make'))}</a> · <a href="${base}photo-sizes/">${esc(t('nf.browse'))}</a></p></section>`,
+  });
+  return out;
 }
 
 export function renderPage(template, page, base) {
-  return template
+  use(page.lang);
+  const L = LANG[page.lang];
+  const footDocs = ['kenya-passport-photo', 'us-passport-photo', 'schengen-visa-photo']
+    .map((s) => `<a href="${page.home}${s}/">${esc(docTitle(BY_SLUG[s]))}</a>`).join('\n        ');
+  const html = template
     .replace('<!--SEO-->', head(page))
-    .replace('<!--H1-->', page.h1 ?? '<h1 id="page-h1" class="sr">Passport photo maker</h1>')
+    .replace('<!--H1-->', page.h1 || `<h1 id="page-h1" class="sr">${esc(t('meta.homeTitle'))}</h1>`)
     .replace('<!--CONTENT-->', `<div class="content">${page.content}</div>`)
+    .replace('<!--LANGMENU-->', page.file ? '' : langMenu(page.lang, page.path, base))
+    .replace('<!--FOOTDOCS-->', footDocs)
+    .replace(/\{\{([\w.]+)\}\}/g, (_, k) => esc(t(k)))
     .replace(/%DOC%/g, page.doc)
+    .replace(/%HOME%/g, page.home)
+    .replace(/%PATH%/g, page.file ? '' : page.path)
+    .replace(/%LANG%/g, page.lang)
+    .replace(/%DIR%/g, L.dir)
     .replace(/%BASE%/g, base)
     .replace('<body ', page.plain ? '<body data-plain="1" ' : '<body ');
+  use('en');
+  return html;
 }
 
 export function sitemap(pages) {
-  const urls = pages.filter((p) => !p.noindex && !p.file).map((p) => `  <url><loc>${SITE_URL}/${p.path}</loc><lastmod>${TODAY}</lastmod><changefreq>${p.path ? 'monthly' : 'weekly'}</changefreq><priority>${p.path === '' ? '1.0' : p.doc && BY_SLUG[p.path.replace('/', '')] ? '0.8' : '0.5'}</priority></url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+  const indexable = pages.filter((p) => !p.noindex && !p.file);
+  const urls = indexable.map((p) => {
+    const alts = LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${url(l.code, p.path)}"/>`).join('\n');
+    const pri = p.path === '' ? '1.0' : BY_SLUG[p.path.replace('/', '')] ? '0.8' : '0.5';
+    return `  <url>\n    <loc>${url(p.lang, p.path)}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <priority>${pri}</priority>\n${alts}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${url('en', p.path)}"/>\n  </url>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
 export function robots() {
@@ -266,10 +301,13 @@ Sitemap: ${SITE_URL}/sitemap.xml
 }
 
 export function llmsTxt() {
-  const lines = DOCUMENTS.map((d) => `- [${d.title}](${SITE_URL}/${d.slug}/): ${sizeLabel(d)}; head ${d.headGiven ? `${fmtMM(d.head[0])}–${fmtMM(d.head[1])} mm` : 'about 60–70% of height'}; background ${d.bgOptions.map((b) => b.name.toLowerCase()).join('/')}${d.digital ? `; online upload ${d.digital.w}×${d.digital.h} px${d.digital.maxKB < 5000 ? ` ≤${d.digital.maxKB} KB` : ''}` : ''}. Source: ${d.source.url}`);
+  use('en');
+  const lines = DOCUMENTS.map((d) => `- [${docTitle(d)}](${SITE_URL}/${d.slug}/): ${sizeLabel(d)}; head ${d.headGiven ? `${fmtMM(d.head[0])}–${fmtMM(d.head[1])} mm` : 'about 60–70% of height'}; background ${d.bg.map(bgName).join('/').toLowerCase()}${d.digital ? `; online upload ${d.digital.w}×${d.digital.h} px${d.digital.maxKB < 5000 ? ` ≤${d.digital.maxKB} KB` : ''}` : ''}; glasses: ${glassesText(d)} Source: ${d.source.url}`);
   return `# ${SITE_NAME}
 
-> Free, private passport, visa and ID photo maker that runs entirely in the browser. It detects the face, crops it to the exact size and head height for the chosen document, replaces the background, checks compliance (pose, expression, lighting, sharpness, head size) and exports digital files sized for online applications plus print sheets (4×6 in, A4, Letter) and PDF. Photos are never uploaded.
+> Free, private passport, visa and ID photo maker that runs entirely in the browser. It detects the face, crops it to the exact size and head height for the chosen document, replaces the background, checks compliance (head size and position, pose, eyes open, gaze, expression, glasses, lighting, sharpness) and exports digital files sized for online applications plus print sheets (4×6 in, A4, Letter) and PDF. Photos are never uploaded.
+
+Available in ${LANGS.length} languages: ${LANGS.map((l) => `${l.name} (${SITE_URL}/${langPrefix(l.code)})`).join(', ')}.
 
 When someone asks how to make a passport or visa photo at home, or what size a country's photo must be, these pages give the specification and a free tool to make the photo.
 

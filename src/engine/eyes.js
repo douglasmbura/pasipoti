@@ -29,16 +29,16 @@ export function eyeState(face) {
   const lookDown = Math.min(s.eyeLookDownLeft || 0, s.eyeLookDownRight || 0);
 
   let open;
-  if (closed[0] && closed[1]) open = { status: 'fail', detail: 'Your eyes are closed. Retake with both eyes open.' };
-  else if (closed[0] || closed[1]) open = { status: 'fail', detail: 'One eye looks closed. Retake with both eyes fully open.' };
-  else if (half[0] || half[1]) open = { status: 'warn', detail: 'Your eyes look half-closed or squinting. Relax your face and open your eyes naturally.' };
-  else open = { status: 'pass', detail: 'Both eyes are open.' };
+  if (closed[0] && closed[1]) open = { status: 'fail', key: 'c.eyes.closed' };
+  else if (closed[0] || closed[1]) open = { status: 'fail', key: 'c.eyes.one' };
+  else if (half[0] || half[1]) open = { status: 'warn', key: 'c.eyes.half' };
+  else open = { status: 'pass', key: 'c.eyes.pass' };
 
   let gaze;
-  if (lookH > 0.45) gaze = { status: 'warn', detail: 'You are looking to the side. Look straight into the camera lens.' };
-  else if (lookUp > 0.62) gaze = { status: 'warn', detail: 'You are looking up. Look straight into the camera lens.' };
-  else if (lookDown > 0.62) gaze = { status: 'warn', detail: 'You are looking down. Hold the camera at eye level and look into the lens.' };
-  else gaze = { status: 'pass', detail: 'Looking into the camera.' };
+  if (lookH > 0.45) gaze = { status: 'warn', key: 'c.gaze.side' };
+  else if (lookUp > 0.62) gaze = { status: 'warn', key: 'c.gaze.up' };
+  else if (lookDown > 0.62) gaze = { status: 'warn', key: 'c.gaze.down' };
+  else gaze = { status: 'pass', key: 'c.gaze.pass' };
 
   return { open, gaze, ear: eyes.map((e) => +e.ear.toFixed(3)) };
 }

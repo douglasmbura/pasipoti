@@ -1,4 +1,5 @@
-import { DOCUMENTS, BY_SLUG, DEFAULT_SLUG, REGIONS, flag, sizeLabel } from '../data/documents.js';
+import { DOCUMENTS, BY_SLUG, DEFAULT_SLUG, REGIONS, sizeLabel, docTitle, bgName, flagCode, flagImg, digitalLabel } from '../data/documents.js';
+import { t } from '../i18n/t.js';
 // The vision engine (~150 KB + models) loads only when needed.
 const vision = () => import('../engine/vision.js');
 const loadVision = (cb) => vision().then((v) => v.loadVision(cb));
@@ -13,6 +14,7 @@ import { setupCamera } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
 const BASE = document.body.dataset.base || '/';
+const HOME = document.body.dataset.home || BASE; // base + language prefix, for page links
 
 const S = {
   spec: null, work: null, faces: [], mask: null, m: null, stats: null, person: null,
@@ -21,14 +23,21 @@ const S = {
 };
 
 /* ——— Document picker ——— */
+const fold = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Search matches the title in the current language and in English, plus the size.
+const EN_COUNTRY = new Intl.DisplayNames(['en'], { type: 'region' });
+function searchText(d) {
+  if (!d._search) d._search = fold(`${docTitle(d)} ${d.iso === 'UN' || d.iso === 'EU' ? '' : EN_COUNTRY.of(d.iso)} ${d.slug.replace(/-/g, ' ')} ${sizeLabel(d)} ${sizeLabel(d).replace(/ /g, '')}`);
+  return d._search;
+}
 function setSpec(slug, { keepPhoto = true } = {}) {
   const spec = BY_SLUG[slug] || BY_SLUG[DEFAULT_SLUG];
   S.spec = spec;
   S.bgKey = spec.bgOptions[0].key;
-  $('pk-flag').textContent = flag(spec.iso);
-  $('pk-title').textContent = spec.title;
+  $('pk-flag').innerHTML = flagImg(flagCode(spec.iso), BASE, 'flag flag-lg');
+  $('pk-title').textContent = docTitle(spec);
   $('pk-size').textContent = sizeLabel(spec);
-  renderSpecimen(spec);
+  renderSpecimen(spec, BASE);
   renderSwatches();
   if (keepPhoto && S.m) { layout(true); }
 }
@@ -36,14 +45,14 @@ function setSpec(slug, { keepPhoto = true } = {}) {
 function buildPicker() {
   const btn = $('picker-btn'), pop = $('picker-pop'), list = $('picker-list'), search = $('picker-search');
   function fill(q = '') {
-    const qq = q.trim().toLowerCase();
+    const qq = fold(q.trim());
     list.innerHTML = '';
     for (const region of REGIONS) {
-      const items = DOCUMENTS.filter((d) => d.region === region && (!qq || `${d.country} ${d.doc} ${d.title} ${sizeLabel(d)}`.toLowerCase().includes(qq)));
+      const items = DOCUMENTS.filter((d) => d.region === region && (!qq || searchText(d).includes(qq)));
       if (!items.length) continue;
       const h = document.createElement('p');
       h.className = 'pk-group';
-      h.textContent = region;
+      h.textContent = t(`region.${region}`);
       list.appendChild(h);
       for (const d of items) {
         const o = document.createElement('button');
@@ -52,12 +61,12 @@ function buildPicker() {
         o.setAttribute('role', 'option');
         o.setAttribute('aria-selected', String(d.slug === S.spec.slug));
         o.dataset.slug = d.slug;
-        o.innerHTML = `<span class="pk-flag">${flag(d.iso)}</span><span class="pk-text"><span class="pk-title"></span><span class="pk-size">${sizeLabel(d)}</span></span>`;
-        o.querySelector('.pk-title').textContent = d.title;
+        o.innerHTML = `<span class="pk-flag">${flagImg(flagCode(d.iso), BASE)}</span><span class="pk-text"><span class="pk-title"></span><span class="pk-size" dir="ltr">${sizeLabel(d)}</span></span>`;
+        o.querySelector('.pk-title').textContent = docTitle(d);
         list.appendChild(o);
       }
     }
-    if (!list.children.length) list.innerHTML = '<p class="pk-empty">No match. Try "35x45" or a country name.</p>';
+    if (!list.children.length) { const p = document.createElement('p'); p.className = 'pk-empty'; p.textContent = t('picker.empty'); list.appendChild(p); }
   }
   const open = (v) => {
     pop.hidden = !v;
@@ -84,7 +93,7 @@ function buildPicker() {
     const slug = o.dataset.slug;
     if (!S.m && slug !== document.body.dataset.doc) {
       // No photo yet: go to that document's page (it has the full requirements guide).
-      location.href = `${BASE}${slug === DEFAULT_SLUG && document.body.dataset.doc === 'home' ? '' : `${slug}/`}`;
+      location.href = `${HOME}${slug}/`;
       return;
     }
     setSpec(slug);
@@ -94,21 +103,21 @@ function buildPicker() {
 }
 
 /* ——— Loading a photo ——— */
-function busy(text) {
-  $('busy').hidden = !text;
-  if (text) $('busy-text').textContent = text;
+function busy(key) {
+  $('busy').hidden = !key;
+  if (key) $('busy-text').textContent = t(key);
 }
 
 async function loadImage(source) {
   if (source instanceof HTMLCanvasElement) return source;
-  if (source.type && !source.type.startsWith('image/')) throw new Error('That file is not an image. Choose a JPG, PNG or HEIC photo.');
+  if (source.type && !source.type.startsWith('image/')) throw new Error('err.notImage');
   try {
     return await createImageBitmap(source, { imageOrientation: 'from-image' });
   } catch {
     return await new Promise((res, rej) => {
       const img = new Image();
       img.onload = () => res(img);
-      img.onerror = () => rej(new Error('This photo format could not be opened here. Try a JPG or PNG (on iPhone, use "Most Compatible" in Camera settings).'));
+      img.onerror = () => rej(new Error('err.format'));
       img.src = URL.createObjectURL(source);
     });
   }
@@ -119,7 +128,7 @@ async function handlePhoto(source) {
   document.body.classList.add('editing');
   $('workspace').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   stopScan();
-  busy('Opening your photo');
+  busy('busy.opening');
   $('checks').innerHTML = '';
   $('verdict').textContent = '';
   try {
@@ -143,7 +152,7 @@ async function handlePhoto(source) {
     S.stats = imageStats(S.work, S.m, rawMask);
     S.glasses = detectGlasses(S.faces[0], S.work);
     S.glassesAnswer = null;
-    busy('Cutting out the background');
+    busy('busy.cutout');
     await new Promise((r) => setTimeout(r, 0));
     S.person = buildPersonLayer(S.work, S.mask);
     S.adjust = { brightness: 100, contrast: 100 };
@@ -158,7 +167,7 @@ async function handlePhoto(source) {
     S.m = null;
     drawEmpty();
     $('verdict').className = 'verdict fail';
-    $('verdict').textContent = err.message?.startsWith('Th') ? err.message : 'The photo engine could not start on this browser. Update your browser or try Chrome, Safari or Edge.';
+    $('verdict').textContent = t(err.message?.startsWith('err.') ? err.message : 'err.engine');
   }
 }
 
@@ -187,7 +196,7 @@ function layout(resetTransform) {
 
 function opts(T = S.T) {
   const bg = S.spec.bgOptions.find((b) => b.key === S.bgKey) || S.spec.bgOptions[0];
-  return { T, bg: bg.hex, bgName: bg.name, removeBg: S.removeBg, work: S.work, person: S.person, adjust: S.adjust };
+  return { T, bg: bg.hex, bgKey: bg.key, removeBg: S.removeBg, work: S.work, person: S.person, adjust: S.adjust };
 }
 
 function drawEmpty() {
@@ -240,7 +249,7 @@ function computeChecks() {
   const metrics = outputMetrics(S.m, S.T, S.W, S.H);
   return runChecks({
     faces: S.faces, m: S.m, stats: S.stats, metrics, removeBg: S.removeBg, srcScale: 1,
-    spec: { ...S.spec, bgName: o.bgName }, glasses: S.glasses, glassesAnswer: S.glassesAnswer,
+    spec: S.spec, bgLabel: bgName(o.bgKey), glasses: S.glasses, glassesAnswer: S.glassesAnswer,
   });
 }
 
@@ -251,13 +260,14 @@ function recheck() {
 
 /* ——— Scan sequence: a line sweeps the photo, face points light up, checks resolve one by one ——— */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const STATUS_WORD = { pass: 'passed', fail: 'problem', warn: 'check', info: 'note', ask: 'question' };
+const STATUS_WORD = { pass: 'chk.passed', fail: 'chk.problem', warn: 'chk.review', info: 'chk.note', ask: 'chk.question' };
 let scanToken = 0;
 
 function checkItem(c) {
   const li = document.createElement('li');
   li.className = 'check pending';
-  li.innerHTML = '<span class="ck-icon" aria-hidden="true"></span><span><strong></strong><span class="ck-d">Checking…</span></span>';
+  li.innerHTML = '<span class="ck-icon" aria-hidden="true"></span><span><strong></strong><span class="ck-d"></span></span>';
+  li.querySelector('.ck-d').textContent = t('scan.pending');
   li.querySelector('strong').textContent = c.label;
   return li;
 }
@@ -266,6 +276,7 @@ function resolveItem(li, c, animate) {
   li.className = `check ${c.status}${animate ? ' just' : ''}`;
   li.dataset.id = c.id;
   li.querySelector('.ck-d').textContent = c.detail;
+  li.setAttribute('aria-label', `${c.label}: ${t(STATUS_WORD[c.status])}. ${c.detail}`);
   li.querySelector('.ck-actions')?.remove();
   if (c.actions?.length) {
     const box = document.createElement('span');
@@ -313,7 +324,7 @@ async function runScan() {
   drawMesh();
 
   $('verdict').className = 'verdict scanning';
-  $('verdict').textContent = 'Checking your photo';
+  $('verdict').textContent = t('scan.checking');
   const ul = $('checks');
   ul.innerHTML = '';
   const items = checks.map((c) => { const li = checkItem(c); ul.appendChild(li); return li; });
@@ -322,7 +333,7 @@ async function runScan() {
   const step = Math.max(260, Math.min(420, 3400 / checks.length));
   for (let i = 0; i < checks.length; i++) {
     if (token !== scanToken) return;
-    $('scan-text').textContent = `Checking ${checks[i].label.toLowerCase()}`;
+    $('scan-text').textContent = t('scan.item', { label: checks[i].label });
     items[i].classList.add('active');
     await sleep(step);
     if (token !== scanToken) return;
@@ -386,8 +397,8 @@ function renderSwatches() {
     el.className = 'swatch';
     el.setAttribute('role', 'radio');
     el.setAttribute('aria-checked', String(b.key === S.bgKey));
-    el.setAttribute('aria-label', `${b.name} background`);
-    el.title = b.name;
+    el.setAttribute('aria-label', t('ed.bgSwatch', { name: bgName(b.key) }));
+    el.title = bgName(b.key);
     el.style.setProperty('--c', b.hex);
     el.addEventListener('click', () => { S.bgKey = b.key; renderSwatches(); if (S.m) draw(); });
     box.appendChild(el);
@@ -397,10 +408,10 @@ function renderSwatches() {
 function updateMeta() {
   const d = S.spec.digital;
   $('export-digital').hidden = !d;
-  if (d) $('digital-meta').textContent = `${d.label} · ${d.w} × ${d.h} px${d.maxKB < 5000 ? ` · under ${d.maxKB} KB` : ''}`;
-  $('single-meta').textContent = `${sizeLabel(S.spec)} at 300 DPI`;
+  if (d) $('digital-meta').textContent = `${digitalLabel(d)} · ${d.w} × ${d.h} px${d.maxKB < 5000 ? ` · ${t('dl.underKB', { kb: d.maxKB })}` : ''}`;
+  $('single-meta').textContent = t('dl.singleMeta', { size: sizeLabel(S.spec) });
   const sheet = SHEETS[$('sheet').value];
-  $('sheet-meta').textContent = `Copies of your photo on ${sheet.name.replace(/ paper$/, '')}, with cut lines`;
+  $('sheet-meta').textContent = t('dl.sheetMeta', { paper: t(sheet.key) });
 }
 
 /* ——— Interactions ——— */
@@ -450,7 +461,7 @@ function setupStage() {
     draw();
   }, { passive: false });
   stage.tabIndex = 0;
-  stage.setAttribute('aria-label', 'Photo. Use arrow keys to move, plus and minus to zoom.');
+  stage.setAttribute('aria-label', t('ed.stageLabel'));
   stage.addEventListener('keydown', (e) => {
     if (!S.m) return;
     const step = e.shiftKey ? 10 : 2;
@@ -505,8 +516,8 @@ async function withButton(btn, fn) {
   if (!S.m) return;
   const t = btn.textContent;
   btn.disabled = true;
-  btn.textContent = 'Preparing';
-  try { await fn(); btn.textContent = 'Saved'; } catch (e) { console.error(e); btn.textContent = 'Try again'; }
+  btn.textContent = t('dl.preparing');
+  try { await fn(); btn.textContent = t('dl.saved'); } catch (e) { console.error(e); btn.textContent = t('dl.retry'); }
   setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 1400);
 }
 
@@ -517,12 +528,12 @@ function setupExports() {
     const c = renderToCanvas(d.w, d.h, opts(T));
     const blob = await encodeJpeg(c, { maxKB: d.maxKB, minKB: d.minKB || 0, dpi: Math.round(d.w / (S.spec.w / 25.4)) });
     download(blob, fname(`${d.w}x${d.h}`, 'jpg'));
-    $('digital-meta').textContent = `${d.label} · ${d.w} × ${d.h} px · saved at ${Math.ceil(blob.size / 1024)} KB`;
+    $('digital-meta').textContent = `${digitalLabel(d)} · ${d.w} × ${d.h} px · ${t('dl.savedKB', { kb: Math.ceil(blob.size / 1024) })}`;
   }));
   $('dl-single').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
     download(await encodeJpeg(printPhoto()), fname('300dpi', 'jpg'));
   }));
-  const sheet = () => renderSheet(printPhoto(), S.spec, $('sheet').value);
+  const sheet = () => renderSheet(printPhoto(), { ...S.spec, titleText: docTitle(S.spec) }, $('sheet').value);
   $('dl-sheet').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
     const s = sheet();
     download(await encodeJpeg(s.canvas), fname(`sheet-${$('sheet').value}`, 'jpg'));
@@ -531,6 +542,25 @@ function setupExports() {
     const s = sheet();
     const jpg = await encodeJpeg(s.canvas);
     download(await jpegToPdf(jpg, s.canvas.width, s.canvas.height, s.sheet.w, s.sheet.h), fname(`sheet-${$('sheet').value}`, 'pdf'));
+  }));
+  // Native share sheet (save to Photos, send on WhatsApp…) where the browser supports sharing files.
+  try {
+    const probe = new File([new Blob(['x'], { type: 'image/jpeg' })], 'x.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [probe] })) $('export-share').hidden = false;
+  } catch { /* sharing unsupported */ }
+  $('share').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
+    const d = S.spec.digital;
+    let blob, name;
+    if (d) {
+      const T = retargetTransform(S.T, S.W, S.H, d.w, d.h);
+      blob = await encodeJpeg(renderToCanvas(d.w, d.h, opts(T)), { maxKB: d.maxKB, minKB: d.minKB || 0 });
+      name = fname(`${d.w}x${d.h}`, 'jpg');
+    } else {
+      blob = await encodeJpeg(printPhoto());
+      name = fname('300dpi', 'jpg');
+    }
+    const file = new File([blob], name, { type: 'image/jpeg' });
+    try { await navigator.share({ files: [file], title: docTitle(S.spec) }); } catch (err) { if (err.name !== 'AbortError') throw err; }
   }));
   $('print').addEventListener('click', (e) => withButton(e.currentTarget, async () => {
     const s = sheet();

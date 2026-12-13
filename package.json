@@ -4,15 +4,23 @@
   "description": "Free, private passport & visa photo maker that runs in the browser",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "node scripts/check-i18n.mjs && vite build",
+    "preview": "vite preview",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "license": "MIT",
   "devDependencies": {
+    "flag-icons": "^7.8.0",
     "vite": "^6.4.6"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/noto-nastaliq-urdu": "^5.3.1",
+    "@fontsource-variable/noto-sans": "^5.3.1",
+    "@fontsource-variable/noto-sans-arabic": "^5.3.1",
+    "@fontsource-variable/noto-sans-bengali": "^5.3.1",
+    "@fontsource-variable/noto-sans-devanagari": "^5.3.2",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
     "@fontsource-variable/public-sans": "^5.3.1",
     "@mediapipe/tasks-vision": "^1.4.0"
   },

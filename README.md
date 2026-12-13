@@ -6,13 +6,18 @@ Make a compliant passport, visa or ID photo from a selfie, entirely in the brows
 - **Checked**: head size, position, eye line, head turn, eyes open (blink + eye-aspect-ratio), gaze, neutral expression, glasses (frame detection plus a one-tap question for thin or rimless frames, judged against each document's glasses rule), lighting, sharpness, resolution, background and other people in the photo.
 - **Ready to use**: digital JPEGs sized for online portals (pixel size and KB limits, e.g. DS-160 ≤ 240 KB), a 300 DPI single photo, print sheets (4×6 in, A4, Letter) as JPG or true-size PDF, and direct printing.
 - **Private**: MediaPipe models run on the device. Photos are never uploaded, and a Content-Security-Policy limits the page to its own origin. This also blocks MediaPipe's built-in usage logging. A service worker caches the engine, so later visits are fast and work on weak connections.
-- **Built for search and AI assistants**: 41 pre-rendered pages (one per document plus a size table) with unique copy, requirement tables, FAQ / HowTo / Breadcrumb / WebApplication JSON-LD, canonical and Open Graph tags, `sitemap.xml`, a `robots.txt` that welcomes AI crawlers, and `llms.txt`.
+- **11 languages**: English, 中文, हिन्दी, Español, Français, العربية (RTL), বাংলা, Português, Русский, اردو (RTL) and Kiswahili. Each language has its own URLs (`/fr/…`), linked with hreflang in each page and in the sitemap. A flag menu switches language, and visitors whose browser prefers another language get a gentle suggestion, never a forced redirect.
+- **Built for search and AI assistants**: 441 pre-rendered pages (40 per language, one per document plus a size table) with unique copy, requirement tables, FAQ / HowTo / Breadcrumb / WebApplication JSON-LD, canonical and Open Graph tags, `sitemap.xml`, a `robots.txt` that welcomes AI crawlers, and `llms.txt`.
 
 ## Documents
 
 36 documents across Africa, the Americas, Europe, Asia, the Middle East and Oceania, plus generic sizes (35×45 mm, 2×2 in, 5×5 cm, 4×6 cm, 3×4 cm). They are all defined in [`src/data/documents.js`](src/data/documents.js). Each entry links its official source.
 
 To add a document, add one object to `RAW` in that file. Its page, sitemap entry, picker option and `llms.txt` line are generated automatically.
+
+## Translations
+
+Strings live in `src/i18n/<lang>.js`; English (`en.js`) is the source. Country names come from the browser's built-in `Intl.DisplayNames`. `npm run check:i18n` fails if a language is missing a key or breaks a `{placeholder}`, and it runs before every build. To add a language, add it to `src/i18n/langs.js`, create its dictionary, and register it in `src/main.js` and `scripts/pages.mjs`.
 
 ## Develop
 

@@ -1,5 +1,6 @@
 // Compositing, exports (JPEG at exact size / file-size limits), print sheets and PDF.
 import { pxPerMM, DPI } from './geometry.js';
+import { t } from '../i18n/t.js';
 
 /** Build a cut-out of the person (source resolution) with a soft, refined alpha edge. */
 export function buildPersonLayer(work, mask) {
@@ -102,9 +103,9 @@ export async function encodeJpeg(canvas, { maxKB = Infinity, minKB = 0, dpi = DP
 }
 
 export const SHEETS = {
-  '4x6': { name: '4 × 6 in (10 × 15 cm) photo paper', w: 152.4, h: 101.6 },
-  a4: { name: 'A4 paper', w: 210, h: 297 },
-  letter: { name: 'US Letter paper', w: 215.9, h: 279.4 },
+  '4x6': { key: 'paper.4x6', w: 152.4, h: 101.6 },
+  a4: { key: 'paper.a4', w: 210, h: 297 },
+  letter: { key: 'paper.letter', w: 215.9, h: 279.4 },
 };
 
 /** Lay out as many copies as fit (up to max) with cut guides. */
@@ -140,7 +141,7 @@ export function renderSheet(photo, spec, sheetKey, max = 12) {
   ctx.fillStyle = '#7a8291';
   ctx.font = `${Math.round(2.4 * k)}px sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText(`${spec.title} · ${spec.w} × ${spec.h} mm · print at 100% / actual size`, W / 2, H - 3 * k);
+  ctx.fillText(t('sheet.footer', { title: spec.titleText, w: spec.w, h: spec.h }), W / 2, H - 3 * k);
   return { canvas: c, count, sheet };
 }
 

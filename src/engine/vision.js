@@ -15,7 +15,7 @@ async function create(Cls, fileset, opts) {
 export function loadVision(onProgress = () => {}) {
   if (loading) return loading;
   loading = (async () => {
-    onProgress('Loading the photo engine (first time only)');
+    onProgress('busy.engine');
     const fileset = await FilesetResolver.forVisionTasks(`${BASE}wasm`);
     const [landmarker, segmenter] = await Promise.all([
       create(FaceLandmarker, fileset, {
@@ -57,7 +57,7 @@ export function toCanvas(img, maxSide) {
  */
 export async function analyse(work, onProgress = () => {}) {
   const { landmarker, segmenter } = await loadVision(onProgress);
-  onProgress('Finding your face');
+  onProgress('busy.face');
   const res = landmarker.detect(work);
   const faces = (res.faceLandmarks || []).map((lm, i) => {
     const pts = lm.map((p) => ({ x: p.x * work.width, y: p.y * work.height, z: p.z * work.width }));
@@ -67,7 +67,7 @@ export async function analyse(work, onProgress = () => {}) {
     return { pts, shapes, matrix };
   });
 
-  onProgress('Separating you from the background');
+  onProgress('busy.segment');
   // Segment on a smaller copy for speed; mask is upscaled when compositing.
   const segSrc = toCanvas(work, 768);
   const seg = segmenter.segment(segSrc);

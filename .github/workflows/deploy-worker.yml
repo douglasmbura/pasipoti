@@ -57,3 +57,13 @@ jobs:
             PAYSTACK_SECRET_KEY
         env:
           PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+      - name: Smoke test checkout
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          sleep 5
+          for p in photo sheet; do
+            echo "== $p"
+            curl -s -X POST https://pasipoti-pay.pasipoti.workers.dev/init \
+              -H "Origin: https://douglasmbura.github.io" -H "Content-Type: application/json" \
+              --data "{\"product\":\"$p\",\"email\":\"smoke-test@example.com\"}" | jq -c 'del(.access_code)'
+          done

@@ -500,3 +500,33 @@ header.site nav { margin-inline-start: auto; }
 
 .toast { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(92vw, 520px);
   background: var(--ink); color: #fff; padding: 12px 18px; border-radius: var(--r-md); font-weight: 600; box-shadow: 0 18px 40px -12px rgba(9,22,36,.6); }
+
+/* ——— Photo sizes: collapsible regions with scrollable tables ——— */
+.regions { display: grid; gap: 12px; }
+.region { border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--paper-hi); }
+.region summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px;
+  padding: 16px 18px; font: 650 1.15rem/1.2 var(--display); font-stretch: 88%;
+}
+.region summary::-webkit-details-marker { display: none; }
+.region summary::before {
+  content: ''; width: 9px; height: 9px; flex: none; border-inline-end: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+[dir='rtl'] .region summary::before { transform: rotate(135deg); }
+.region[open] summary::before { transform: rotate(45deg); }
+.region summary:hover { background: var(--paper); border-radius: var(--r-md); }
+.region-count { margin-inline-start: auto; font: 500 .88rem/1 var(--body); color: var(--ink-3); }
+.region .table-scroll { padding: 0 18px 14px; }
+.region .table-scroll:focus-visible { outline-offset: -3px; }
+.size-table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .95rem; }
+.size-table th, .size-table td { text-align: start; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.size-table th { font-size: .82rem; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.size-table td { white-space: nowrap; }
+.size-table td:first-child { white-space: normal; min-width: 240px; }
+.size-table tr:last-child td { border-bottom: 0; }
+.size-table .dl-name { text-decoration: none; font-weight: 600; }
+.size-table .dl-name:hover span { color: var(--stamp); text-decoration: underline; }
+.num { font-variant-numeric: tabular-nums; }
+.regions { grid-template-columns: minmax(0, 1fr); }
+.region, .region .table-scroll { min-width: 0; max-width: 100%; }

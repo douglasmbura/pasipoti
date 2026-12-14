@@ -57,6 +57,9 @@ const RAW = [
   { slug: 'us-green-card-photo', iso: 'US', region: 'Americas', type: 'greenCard', ...US, printQty: 2,
     notes: ['n.sameAsPassport', 'n.uscis'],
     source: { name: 'USCIS', url: 'https://www.uscis.gov/' } },
+  { slug: 'us-citizenship-photo', iso: 'US', region: 'Americas', type: 'citizenship', ...US, printQty: 2,
+    notes: ['n.sameAsPassport', 'n.uscis'],
+    source: { name: 'USCIS — Form N-400', url: 'https://www.uscis.gov/n-400' } },
   { slug: 'dv-lottery-photo', iso: 'US', region: 'Americas', type: 'dv', ...US, printQty: 0,
     digital: { w: 600, h: 600, maxKB: 240, portal: 'E-DV' },
     notes: ['n.dv', 'n.ds160', 'n.recent'],
@@ -68,6 +71,14 @@ const RAW = [
     digital: { w: 420, h: 540, maxKB: 240, portal: 'IRCC' },
     notes: ['n.neutral', 'n.recent'],
     source: { name: 'IRCC — visa photo specifications', url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/application/application-forms-guides/temporary-resident-visa-application-photograph-specifications.html' } },
+
+
+  { slug: 'canada-pr-card-photo', iso: 'CA', region: 'Americas', type: 'prCard', w: 50, h: 70, head: [31, 36], bg: ['white', 'offwhite'], printQty: 2, glasses: 'allowed',
+    notes: ['n.canadaPR', 'n.neutral'],
+    source: { name: 'IRCC — PR card and citizenship photo specifications', url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/new-immigrants/pr-card/apply-renew-replace/photo-specifications.html' } },
+  { slug: 'mexico-visa-photo', iso: 'MX', region: 'Americas', type: 'visa', w: 35, h: 45, headRec: [32, 36], bg: ['white'], printQty: 2, glasses: 'discouraged',
+    notes: ['n.white', 'n.mexicoVaries'],
+    source: { name: 'Mexican Ministry of Foreign Affairs (SRE) — consulates', url: 'https://consulmex.sre.gob.mx/' } },
 
   // ——— Europe ———
   { slug: 'uk-passport-photo', iso: 'GB', region: 'Europe', type: 'passport', w: 35, h: 45, head: [29, 34], bg: ['lightgrey', 'cream'], printQty: 2, glasses: 'banned',
@@ -92,6 +103,24 @@ const RAW = [
   { slug: 'netherlands-visa-photo', iso: 'NL', region: 'Europe', type: 'visa', ...SCHENGEN, printQty: 2,
     notes: ['n.schengen'], source: { name: 'Netherlands Worldwide', url: 'https://www.netherlandsworldwide.nl/' } },
 
+
+  { slug: 'ireland-passport-photo', iso: 'IE', region: 'Europe', type: 'passport', w: 35, h: 45, head: [32, 36], bg: ['lightgrey', 'white', 'cream'], printQty: 4, glasses: 'discouraged',
+    digital: { w: 715, h: 951, maxKB: 9000, portal: 'Passport Online' },
+    notes: ['n.ireland', 'n.neutral'],
+    source: { name: 'Department of Foreign Affairs — photo guidelines', url: 'https://www.ireland.ie/en/dfa/passports/photo-guidelines/' } },
+  { slug: 'france-passport-photo', iso: 'FR', region: 'Europe', type: 'passportIdCard', w: 35, h: 45, head: [32, 36], bg: ['lightgrey', 'lightblue'], printQty: 1, glasses: 'discouraged',
+    notes: ['n.franceBg', 'n.neutral'],
+    source: { name: 'ANTS — photo d’identité', url: 'https://ants.gouv.fr/' } },
+  { slug: 'italy-passport-photo', iso: 'IT', region: 'Europe', type: 'passport', ...SCHENGEN, glasses: 'discouraged', printQty: 2,
+    notes: ['n.lightBg', 'n.recent'],
+    source: { name: 'Polizia di Stato — passaporto', url: 'https://www.poliziadistato.it/articolo/passaporto' } },
+  { slug: 'spain-passport-photo', iso: 'ES', region: 'Europe', type: 'passportDni', w: 26, h: 32, headRec: [20, 24], bg: ['white'], printQty: 1, glasses: 'discouraged',
+    notes: ['n.spainSize', 'n.white'],
+    source: { name: 'Policía Nacional — DNI y pasaporte', url: 'https://www.dnielectronico.es/' } },
+  { slug: 'russia-visa-photo', iso: 'RU', region: 'Europe', type: 'visa', w: 35, h: 45, headRec: [32, 36], bg: ['white', 'lightgrey'], printQty: 1, glasses: 'discouraged',
+    notes: ['n.lightBg', 'n.neutral'],
+    source: { name: 'Ministry of Foreign Affairs of Russia — consular service', url: 'https://visa.kdmid.ru/' } },
+
   // ——— Asia & Middle East ———
   { slug: 'india-passport-photo', iso: 'IN', region: 'Asia', type: 'passport', w: 35, h: 45, head: [25, 35], bg: ['white'], printQty: 2, glasses: 'noDark',
     notes: ['n.white', 'n.indiaSeva'],
@@ -110,6 +139,26 @@ const RAW = [
   { slug: 'philippines-passport-photo', iso: 'PH', region: 'Asia', type: 'passportVisa', w: 35, h: 45, head: [32, 36], bg: ['white'], printQty: 2, glasses: 'banned',
     notes: ['n.white', 'n.collar'],
     source: { name: 'Department of Foreign Affairs', url: 'https://consular.dfa.gov.ph/' } },
+
+  { slug: 'japan-passport-photo', iso: 'JP', region: 'Asia', type: 'passport', w: 35, h: 45, head: [32, 36], bg: ['white', 'lightgrey'], printQty: 1, glasses: 'discouraged',
+    notes: ['n.neutral', 'n.recent'],
+    source: { name: 'Ministry of Foreign Affairs of Japan — passport', url: 'https://www.mofa.go.jp/mofaj/toko/passport/' } },
+  { slug: 'south-korea-passport-photo', iso: 'KR', region: 'Asia', type: 'passport', w: 35, h: 45, head: [32, 36], bg: ['white'], printQty: 1, glasses: 'discouraged',
+    notes: ['n.white', 'n.fullFace'],
+    source: { name: 'Ministry of Foreign Affairs of Korea — passport portal', url: 'https://www.passport.go.kr/' } },
+  { slug: 'taiwan-passport-photo', iso: 'TW', region: 'Asia', type: 'passport', w: 35, h: 45, head: [32, 36], bg: ['white'], printQty: 2, glasses: 'discouraged',
+    notes: ['n.white', 'n.recent'],
+    source: { name: 'Bureau of Consular Affairs — passport photo', url: 'https://www.boca.gov.tw/' } },
+  { slug: 'singapore-passport-photo', iso: 'SG', region: 'Asia', type: 'passport', w: 35, h: 45, headRec: [25, 35], bg: ['white'], printQty: 1, glasses: 'discouraged',
+    digital: { w: 400, h: 514, maxKB: 1024, portal: 'ICA' },
+    notes: ['n.singaporeDigital', 'n.white'],
+    source: { name: 'Immigration & Checkpoints Authority — photo guidelines', url: 'https://www.ica.gov.sg/photo-guidelines' } },
+  { slug: 'malaysia-passport-photo', iso: 'MY', region: 'Asia', type: 'passportVisa', w: 35, h: 50, bg: ['white'], printQty: 3, glasses: 'discouraged',
+    notes: ['n.white', 'n.neutral'],
+    source: { name: 'Malaysian Ministry of Foreign Affairs — passport photo specification (PDF)', url: 'https://www.kln.gov.my/' } },
+  { slug: 'vietnam-visa-photo', iso: 'VN', region: 'Asia', type: 'visa', w: 40, h: 60, headRec: [30, 40], bg: ['white'], printQty: 1, glasses: 'discouraged',
+    notes: ['n.white', 'n.fullFace'],
+    source: { name: 'Vietnam Immigration Department — e-visa', url: 'https://evisa.gov.vn/' } },
   { slug: 'uae-visa-photo', iso: 'AE', region: 'Middle East', type: 'visaEid', w: 43, h: 55, head: [32, 40], bg: ['white'], printQty: 2, glasses: 'banned',
     notes: ['n.white', 'n.uaeEmirate'],
     source: { name: 'ICP — Federal Authority for Identity & Citizenship', url: 'https://icp.gov.ae/' } },
@@ -118,6 +167,11 @@ const RAW = [
     notes: ['n.white', 'n.neutral'],
     source: { name: 'Saudi Visa platform', url: 'https://visa.mofa.gov.sa/' } },
 
+
+  { slug: 'turkey-passport-photo', iso: 'TR', region: 'Middle East', type: 'passportVisa', w: 50, h: 60, headRec: [30, 36], bg: ['white', 'offwhite'], printQty: 2, glasses: 'discouraged',
+    notes: ['n.turkeyUS', 'n.white'],
+    source: { name: 'Republic of Türkiye MFA — biometric photo guidelines', url: 'https://losangeles-cg.mfa.gov.tr/Mission/ShowInfoNote/411309' } },
+
   // ——— Oceania ———
   { slug: 'australia-passport-photo', iso: 'AU', region: 'Oceania', type: 'passport', w: 35, h: 45, head: [32, 36], bg: ['white', 'lightgrey'], printQty: 2, glasses: 'banned',
     notes: ['n.lightBg', 'n.neutral'],
@@ -125,6 +179,12 @@ const RAW = [
   { slug: 'australia-visa-photo', iso: 'AU', region: 'Oceania', type: 'visa', w: 35, h: 45, head: [32, 36], bg: ['white', 'lightgrey'], printQty: 2, glasses: 'discouraged',
     notes: ['n.sameAsPassport'],
     source: { name: 'Department of Home Affairs', url: 'https://immi.homeaffairs.gov.au/' } },
+
+
+  { slug: 'new-zealand-passport-photo', iso: 'NZ', region: 'Oceania', type: 'passport', w: 35, h: 45, head: [32, 36], bg: ['lightgrey', 'offwhite'], printQty: 2, glasses: 'allowed',
+    digital: { w: 900, h: 1200, maxKB: 5000, minKB: 250, kind: 'online' },
+    notes: ['n.nzDigital', 'n.lightBg'],
+    source: { name: 'New Zealand Passports — passport photos', url: 'https://www.passports.govt.nz/passport-photos' } },
 
   // ——— Standard sizes ———
   { slug: '35x45-mm-photo', iso: 'UN', region: 'Standard sizes', type: 'size', generic: true, w: 35, h: 45, head: [32, 36],
@@ -168,15 +228,15 @@ const RULE = { banned: 'banned', bannedUS: 'banned', discouraged: 'discouraged',
 
 export const DOCUMENTS = RAW.map((d) => ({
   ...d,
-  head: d.head || [d.h * 0.6, d.h * 0.72],
-  headGiven: !!d.head,
+  head: d.head || d.headRec || [d.h * 0.6, d.h * 0.72],
+  headGiven: !!d.head, // false → shown as "recommended", never as an official requirement
   glassesRule: RULE[d.glasses] || 'discouraged',
   bgOptions: d.bg.map((k) => ({ key: k, ...BACKGROUNDS[k] })),
 }));
 
 export const BY_SLUG = Object.fromEntries(DOCUMENTS.map((d) => [d.slug, d]));
 export const DEFAULT_SLUG = '35x45-mm-photo';
-export const REGIONS = ['Africa', 'Americas', 'Europe', 'Asia', 'Middle East', 'Oceania', 'Standard sizes'];
+export const REGIONS = ['Americas', 'Europe', 'Asia', 'Middle East', 'Oceania', 'Africa', 'Standard sizes'];
 
 /** Flag image (SVG, renders the same on every OS — emoji flags do not work on Windows). */
 export function flagImg(code, base, cls = 'flag') {

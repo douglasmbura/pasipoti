@@ -112,7 +112,7 @@ const breadcrumb = (home, items) => `<nav class="breadcrumb" aria-label="Breadcr
 function homePage(lang, home, base) {
   const faq = faqBlock([1, 2, 3, 4, 5, 6].map((i) => [t(tk(`hfaq.${i}q`)), t(tk(`hfaq.${i}a`), prices())]));
   return {
-    path: '', doc: '35x45-mm-photo',
+    path: '', doc: 'us-passport-photo',
     title: t(tk('meta.homeTitle')),
     description: t(tk('meta.homeDesc'), prices()),
     h1: `<h1 id="page-h1">${esc(t('home.h1'))}</h1><p class="lede">${esc(t('home.lede'))}</p>`,
@@ -194,14 +194,22 @@ function docPage(d, lang, home, base) {
 
 /* ——— Static pages ——— */
 function sizesPage(lang, home, base) {
-  const rows = DOCUMENTS.map((d) => `<tr><td><a href="${home}${d.slug}/" class="dl-name">${flagImg(flagCode(d.iso), base)}<span>${esc(docTitle(d))}</span></a></td><td dir="ltr">${esc(sizeLabel(d))}</td><td dir="ltr">${d.headGiven ? `${fmtMM(d.head[0])}–${fmtMM(d.head[1])} mm` : '—'}</td><td>${esc(d.bg.map(bgName).join(', '))}</td></tr>`).join('');
+  // One collapsible section per region, each with its own horizontally scrollable table.
+  const regionBlocks = REGIONS.map((r, i) => {
+    const docs = DOCUMENTS.filter((d) => d.region === r);
+    if (!docs.length) return '';
+    const rows = docs.map((d) => `<tr><td><a href="${home}${d.slug}/" class="dl-name">${flagImg(flagCode(d.iso), base)}<span>${esc(docTitle(d))}</span></a></td><td class="num" dir="ltr">${esc(sizeLabel(d))}</td><td class="num" dir="ltr">${d.headGiven ? `${fmtMM(d.head[0])}–${fmtMM(d.head[1])} mm` : '—'}</td><td>${esc(d.bg.map(bgName).join(', '))}</td></tr>`).join('');
+    return `<details class="region"${i < 2 ? ' open' : ''}>
+        <summary><span class="region-name">${esc(t(`region.${r}`))}</span><span class="region-count">${esc(t('sizes.count', { n: docs.length }))}</span></summary>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${esc(t(`region.${r}`))}"><table class="size-table"><thead><tr><th scope="col">${esc(t('sizes.col.doc'))}</th><th scope="col">${esc(t('sizes.col.size'))}</th><th scope="col">${esc(t('sizes.col.head'))}</th><th scope="col">${esc(t('sizes.col.bg'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </details>`;
+  }).join('');
   return {
-    path: 'photo-sizes/', doc: '35x45-mm-photo',
+    path: 'photo-sizes/', doc: 'us-passport-photo',
     title: t('sizes.title'),
     description: t('sizes.desc', { n: DOCUMENTS.length }),
     h1: `${breadcrumb(home, [[t('nav.sizes')]])}<h1 id="page-h1">${esc(t('sizes.h1'))}</h1><p class="lede">${esc(t('sizes.lede'))}</p>`,
-    content: `<section><h2>${esc(t('sizes.allH'))}</h2><div class="table-scroll"><table class="req-table wide"><thead><tr><th>${esc(t('sizes.col.doc'))}</th><th>${esc(t('sizes.col.size'))}</th><th>${esc(t('sizes.col.head'))}</th><th>${esc(t('sizes.col.bg'))}</th></tr></thead><tbody>${rows}</tbody></table></div></section>
-      <section><h2>${esc(t('sizes.regionH'))}</h2>${docIndex(() => true, home, base)}</section>`,
+    content: `<section><h2>${esc(t('sizes.allH'))}</h2><div class="regions">${regionBlocks}</div></section>`,
     jsonld: [crumbs(lang, [[t('nav.home'), ''], [t('nav.sizes'), 'photo-sizes/']]), {
       '@context': 'https://schema.org', '@type': 'ItemList',
       itemListElement: DOCUMENTS.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: `${docTitle(d)} (${sizeLabel(d)})`, url: url(lang, `${d.slug}/`) })),
@@ -211,7 +219,7 @@ function sizesPage(lang, home, base) {
 
 function textPage(path, titleKey, descKey, h1Key, parts) {
   const body = parts.map(([tag, key]) => `<${tag}>${esc(t(tk(key)))}</${tag}>`).join('\n');
-  return { path, doc: '35x45-mm-photo', title: `${t(titleKey)} | Pasipoti`, description: t(tk(descKey)), h1: '', content: `<section class="page"><h1 id="page-h1">${esc(t(h1Key))}</h1>${body}</section>`, jsonld: [], plain: true };
+  return { path, doc: 'us-passport-photo', title: `${t(titleKey)} | Pasipoti`, description: t(tk(descKey)), h1: '', content: `<section class="page"><h1 id="page-h1">${esc(t(h1Key))}</h1>${body}</section>`, jsonld: [], plain: true };
 }
 
 function langMenu(lang, path, base) {
@@ -248,7 +256,7 @@ export function allPages(base) {
 export function renderPage(template, page, base) {
   use(page.lang);
   const L = LANG[page.lang];
-  const footDocs = ['kenya-passport-photo', 'us-passport-photo', 'schengen-visa-photo']
+  const footDocs = ['us-passport-photo', 'uk-passport-photo', 'schengen-visa-photo', 'canada-passport-photo']
     .map((s) => `<a href="${page.home}${s}/">${esc(docTitle(BY_SLUG[s]))}</a>`).join('\n        ');
   const html = template
     .replace('<!--SEO-->', head(page))

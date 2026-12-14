@@ -9,6 +9,7 @@ import { buildPersonLayer, drawPhoto, renderToCanvas, retargetTransform, encodeJ
 import { imageStats, runChecks, summarise } from '../engine/checks.js';
 import { cleanMask } from '../engine/mask.js';
 import { detectGlasses } from '../engine/eyes.js';
+import { PAY_ENABLED, has, purchase, price, minutesLeft, ownedProduct } from '../pay.js';
 import { renderSpecimen } from './specimen.js';
 import { setupCamera } from './camera.js';
 
@@ -215,6 +216,7 @@ function draw() {
     const o = opts();
     if (S.compare) o.removeBg = false;
     drawPhoto(ctx, S.W, S.H, S.compare ? { ...o, adjust: null } : o);
+    if (PAY_ENABLED && !has('photo')) drawWatermark(ctx);
     drawOverlay();
   });
   clearTimeout(checkTimer);
@@ -514,11 +516,72 @@ function printPhoto() { return renderToCanvas(S.W, S.H, opts()); }
 
 async function withButton(btn, fn) {
   if (!S.m) return;
-  const t = btn.textContent;
+  const original = btn.innerHTML; // keep icons and price tags
   btn.disabled = true;
   btn.textContent = t('dl.preparing');
   try { await fn(); btn.textContent = t('dl.saved'); } catch (e) { console.error(e); btn.textContent = t('dl.retry'); }
-  setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 1400);
+  setTimeout(() => { btn.innerHTML = original; btn.disabled = false; }, 1400);
+}
+
+/* ——— Payments ——— */
+function toast(key, vars) {
+  const el = $('toast');
+  el.textContent = t(key, vars);
+  el.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+function refreshOwnership() {
+  document.querySelectorAll('[data-price]').forEach((el) => {
+    el.textContent = PAY_ENABLED && !has(el.dataset.price) ? price(el.dataset.price) : '';
+  });
+  const owned = ownedProduct();
+  const note = $('unlocked');
+  note.hidden = !PAY_ENABLED || !owned;
+  if (owned && PAY_ENABLED) note.textContent = t('pay.unlocked', { what: t(owned === 'sheet' ? 'pay.sheet' : 'pay.photo'), mins: minutesLeft() });
+  if (S.m) draw();
+}
+
+// Intercept paid buttons before their own handlers run.
+function setupPaywall() {
+  if (!PAY_ENABLED) { document.body.classList.add('no-pay'); return; }
+  refreshOwnership();
+  setInterval(refreshOwnership, 60000); // keeps the "minutes left" note and expiry current
+  $('export-panel').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-product]');
+    if (!btn || !S.m || has(btn.dataset.product)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const bought = await purchase(btn.dataset.product);
+    refreshOwnership();
+    if (!bought) return;
+    if (!has(btn.dataset.product)) { toast('pay.doneOther'); return; }
+    // Sharing and printing need a fresh tap; plain downloads start straight away.
+    if (btn.id === 'share' || btn.id === 'print') toast('pay.doneTap');
+    else { toast('pay.done'); btn.click(); }
+  }, true);
+}
+
+/** Diagonal "PREVIEW" watermark on the on-screen photo until it is paid for. */
+function drawWatermark(ctx) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const fs = Math.round(S.W / 11);
+  ctx.font = `700 ${fs}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(S.W / 2, S.H / 2);
+  ctx.rotate(-Math.PI / 6);
+  const label = `PASIPOTI · ${t('pay.watermark')}`;
+  for (let y = -S.H; y <= S.H; y += fs * 2.6) {
+    ctx.fillStyle = 'rgba(255,255,255,.38)';
+    ctx.fillText(label, 0, y);
+    ctx.lineWidth = Math.max(1, fs / 28);
+    ctx.strokeStyle = 'rgba(18,48,74,.22)';
+    ctx.strokeText(label, 0, y);
+  }
+  ctx.restore();
 }
 
 function setupExports() {
@@ -602,6 +665,7 @@ export function start() {
   setupInputs();
   setupStage();
   setupTools();
+  setupPaywall();
   setupExports();
   setupCheckActions();
   setupCamera((canvas) => handlePhoto(canvas));

@@ -1,0 +1,9 @@
+name = "pasipoti-pay"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+
+[vars]
+# Comma-separated list of sites allowed to call this API.
+ALLOWED_ORIGINS = "https://douglasmbura.github.io,http://localhost:5173,http://localhost:4173"
+# Secrets (set with `wrangler secret put` or the GitHub workflow):
+#   PAYSTACK_SECRET_KEY  — sk_live_… or sk_test_…

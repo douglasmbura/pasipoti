@@ -1,0 +1,43 @@
+name: Deploy payment server
+
+# Deploys worker/ (the Paystack payment API) to Cloudflare Workers.
+# Needs repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PAYSTACK_SECRET_KEY.
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/deploy-worker.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test payment logic
+        run: node worker/test.mjs
+      - name: Check secrets
+        id: secrets
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PS: ${{ secrets.PAYSTACK_SECRET_KEY }}
+        run: |
+          if [ -z "$CF" ] || [ -z "$PS" ]; then
+            echo "::notice::Payment server not deployed: add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and PAYSTACK_SECRET_KEY secrets (see README)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy to Cloudflare Workers
+        if: steps.secrets.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: |
+            PAYSTACK_SECRET_KEY
+        env:
+          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}

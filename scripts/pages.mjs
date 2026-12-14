@@ -16,6 +16,14 @@ import ur from '../src/i18n/ur.js';
 import sw from '../src/i18n/sw.js';
 
 const DICTS = { en, zh, hi, es, fr, ar, bn, pt, ru, ur, sw };
+// Payments are on when the site is built with the payment server's URL.
+export const PAY_API = (process.env.VITE_PAY_API || '').replace(/\/$/, '');
+export const PAID = !!PAY_API;
+let curLang = 'en';
+/** Use the paid wording for a key when payments are on. */
+const tk = (k) => (PAID && en[`paid.${k}`] ? `paid.${k}` : k);
+const money = (n) => new Intl.NumberFormat(curLang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+const prices = () => ({ photo: money(5), sheet: money(10) });
 export const SITE_NAME = 'Pasipoti';
 export const SITE_URL = (process.env.SITE_URL || 'https://douglasmbura.github.io/pasipoti').replace(/\/$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -23,7 +31,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const px = (mm) => Math.round((mm / 25.4) * 300);
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const use = (code) => setLang(code, DICTS[code]);
+const use = (code) => { curLang = code; setLang(code, DICTS[code]); };
 const url = (code, path) => `${SITE_URL}/${langPrefix(code)}${path}`;
 
 function head(page) {
@@ -59,7 +67,7 @@ function head(page) {
 const appLd = (lang, name, path) => ({
   '@context': 'https://schema.org', '@type': 'WebApplication', name, url: url(lang, path), inLanguage: LANG[lang].hreflang,
   applicationCategory: 'PhotographyApplication', operatingSystem: 'Any',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  offers: { '@type': 'Offer', price: PAID ? '5' : '0', priceCurrency: 'USD' },
   featureList: [t('how.1h'), t('how.2h'), t('how.3h'), t('chk.title'), t('dl.sheet'), t('priv.h')],
 });
 
@@ -102,11 +110,11 @@ const breadcrumb = (home, items) => `<nav class="breadcrumb" aria-label="Breadcr
 
 /* ——— Home ——— */
 function homePage(lang, home, base) {
-  const faq = faqBlock([1, 2, 3, 4, 5, 6].map((i) => [t(`hfaq.${i}q`), t(`hfaq.${i}a`)]));
+  const faq = faqBlock([1, 2, 3, 4, 5, 6].map((i) => [t(tk(`hfaq.${i}q`)), t(tk(`hfaq.${i}a`), prices())]));
   return {
     path: '', doc: '35x45-mm-photo',
-    title: t('meta.homeTitle'),
-    description: t('meta.homeDesc'),
+    title: t(tk('meta.homeTitle')),
+    description: t(tk('meta.homeDesc'), prices()),
     h1: `<h1 id="page-h1">${esc(t('home.h1'))}</h1><p class="lede">${esc(t('home.lede'))}</p>`,
     content: `
       <section id="how"><h2>${esc(t('how.h'))}</h2>${steps()}</section>
@@ -150,7 +158,7 @@ function docPage(d, lang, home, base) {
   if (dg) qas.push([t('dfaq.uploadQ'), t('dfaq.uploadA', { label: digitalLabel(dg), w: dg.w, h: dg.h, kb: kb ? `, ${kb}` : '' })]);
   qas.push([t('dfaq.phoneQ'), t('dfaq.phoneA')]);
   if (d.printQty) qas.push([t('dfaq.printQ'), t('dfaq.printA', { n: d.printQty })]);
-  qas.push([t('dfaq.freeQ'), t('dfaq.freeA')]);
+  qas.push([t(tk('dfaq.freeQ')), t(tk('dfaq.freeA'), prices())]);
   const faq = faqBlock(qas);
 
   const related = DOCUMENTS.filter((x) => x.slug !== d.slug && (x.iso === d.iso || (Math.abs(x.w - d.w) < 0.5 && Math.abs(x.h - d.h) < 0.5))).slice(0, 8);
@@ -158,8 +166,8 @@ function docPage(d, lang, home, base) {
 
   return {
     path: `${d.slug}/`, doc: d.slug,
-    title: t('meta.docTitle', { title, titleLc, size }),
-    description: `${intro} ${t('meta.docSuffix')}`.slice(0, 300),
+    title: t(tk('meta.docTitle'), { title, titleLc, size }),
+    description: `${intro} ${t(tk('meta.docSuffix'))}`.slice(0, 300),
     h1: `${breadcrumb(home, [[t('nav.sizes'), 'photo-sizes/'], [title]])}<h1 id="page-h1">${esc(t('doc.h1', { title, titleLc }))}</h1><p class="lede">${esc(intro)}</p>`,
     content: `
       <section><h2>${esc(t('doc.reqH', { title, titleLc }))}</h2>
@@ -202,8 +210,8 @@ function sizesPage(lang, home, base) {
 }
 
 function textPage(path, titleKey, descKey, h1Key, parts) {
-  const body = parts.map(([tag, key]) => `<${tag}>${esc(t(key))}</${tag}>`).join('\n');
-  return { path, doc: '35x45-mm-photo', title: `${t(titleKey)} | Pasipoti`, description: t(descKey), h1: '', content: `<section class="page"><h1 id="page-h1">${esc(t(h1Key))}</h1>${body}</section>`, jsonld: [], plain: true };
+  const body = parts.map(([tag, key]) => `<${tag}>${esc(t(tk(key)))}</${tag}>`).join('\n');
+  return { path, doc: '35x45-mm-photo', title: `${t(titleKey)} | Pasipoti`, description: t(tk(descKey)), h1: '', content: `<section class="page"><h1 id="page-h1">${esc(t(h1Key))}</h1>${body}</section>`, jsonld: [], plain: true };
 }
 
 function langMenu(lang, path, base) {
@@ -244,11 +252,11 @@ export function renderPage(template, page, base) {
     .map((s) => `<a href="${page.home}${s}/">${esc(docTitle(BY_SLUG[s]))}</a>`).join('\n        ');
   const html = template
     .replace('<!--SEO-->', head(page))
-    .replace('<!--H1-->', page.h1 || `<h1 id="page-h1" class="sr">${esc(t('meta.homeTitle'))}</h1>`)
+    .replace('<!--H1-->', page.h1 || `<h1 id="page-h1" class="sr">${esc(t(tk('meta.homeTitle')))}</h1>`)
     .replace('<!--CONTENT-->', `<div class="content">${page.content}</div>`)
     .replace('<!--LANGMENU-->', page.file ? '' : langMenu(page.lang, page.path, base))
     .replace('<!--FOOTDOCS-->', footDocs)
-    .replace(/\{\{([\w.]+)\}\}/g, (_, k) => esc(t(k)))
+    .replace(/\{\{([\w.]+)\}\}/g, (_, k) => esc(t(tk(k))))
     .replace(/%DOC%/g, page.doc)
     .replace(/%HOME%/g, page.home)
     .replace(/%PATH%/g, page.file ? '' : page.path)

@@ -57,10 +57,31 @@ src/engine/render.js     compositing, JPEG size fitting, DPI, print sheets, PDF
 src/ui/                  editor, document picker, camera, specimen
 ```
 
+## Payments
+
+Making and checking a photo is free. Downloading costs **$5** (digital file + single photo) or **$10** (print pack: everything, plus print sheets, PDF and printing). The on-screen preview is watermarked until purchase. One purchase covers retakes and re-downloads for 1 hour on that device.
+
+- **Paystack** handles checkout (cards and Apple Pay, charged in USD). The photo is never sent; checkout only sees the buyer's email and card.
+- **`worker/`** is a Cloudflare Worker that starts each transaction, so the price is set on the server, and verifies it with Paystack before a download unlocks. It refuses underpayment, the wrong currency, and requests from other sites. Tests: `node worker/test.mjs`.
+- When the site is built **without** `PAY_API_URL`, payments are off: downloads stay free and the copy says "free".
+
+### Turning payments on
+
+1. **Cloudflare:** create a free account. Under *My Profile → API Tokens*, create a token from the **Edit Cloudflare Workers** template. Copy your **Account ID** from the dashboard sidebar.
+2. **GitHub → Settings → Secrets and variables → Actions → Secrets**, add:
+   - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+   - `PAYSTACK_SECRET_KEY`: start with your **test** key (`sk_test_…`)
+3. **Actions → Deploy payment server → Run workflow.** The log shows the server URL, e.g. `https://pasipoti-pay.<you>.workers.dev`.
+4. **Settings → Secrets and variables → Actions → Variables**: add `PAY_API_URL` with that URL. Then re-run **Deploy to GitHub Pages**.
+5. Test a purchase with a [Paystack test card](https://paystack.com/docs/payments/test-payments/). Then replace the secret with your **live** key (`sk_live_…`) and re-run the payment server workflow.
+6. In the Paystack dashboard, make sure **USD payments** are enabled for your account.
+
+On a custom domain, add it to `ALLOWED_ORIGINS` in `worker/wrangler.toml`.
+
 ## Next steps toward revenue
 
 1. **Custom domain** (e.g. `.com` or `.co.ke`), then submit the sitemap in Google Search Console and Bing Webmaster Tools.
-2. **Paid extras**, while keeping the basic download free: a human expert review ("verified by a person within 1 hour"), printed photos delivered by courier in Nairobi, or a bundle for families or agencies. Paystack (M-Pesa and cards) and Stripe both have hosted checkouts that work with a static site.
+2. **More paid options**: a human expert review, printed photos delivered in Nairobi, family or agency bundles, or KES pricing so M-Pesa can be offered.
 3. **More documents**: Uganda, Tanzania, Rwanda, Ethiopia, Egypt, Ireland, New Zealand, Brazil, Mexico. Check every spec against an official source.
 4. **Content**: guides for common rejections ("eCitizen photo rejected", "DS-160 photo failed") that link to the tool.
 

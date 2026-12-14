@@ -43,7 +43,10 @@ function pasipoti() {
       // Browser-enforced privacy: the page may only connect to its own origin. This also stops
       // the MediaPipe library's built-in usage logging to Google (it never sends photos, but we
       // promise that nothing leaves the device).
-      const csp = `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'" />`;
+      // With payments on, the page may also reach the payment server and Paystack — never with the photo.
+      const payApi = (process.env.VITE_PAY_API || '').replace(/\/$/, '');
+      const extra = payApi ? ` ${new URL(payApi).origin} https://*.paystack.co https://*.paystack.com` : '';
+      const csp = `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:${extra}; object-src 'none'; base-uri 'self'" />`;
       const template = readFileSync(join(outDir, 'index.html'), 'utf8').replace('<!--SEO-->', `${csp}\n  <!--SEO-->`);
       const pages = allPages(base);
       for (const page of pages) {

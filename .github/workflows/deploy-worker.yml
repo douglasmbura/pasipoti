@@ -30,6 +30,22 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Make sure the account has a workers.dev address
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$ACC/workers/subdomain"
+          current=$(curl -s -H "Authorization: Bearer $CF" "$api" | jq -r '.result.subdomain // empty')
+          if [ -n "$current" ]; then echo "workers.dev address: $current.workers.dev"; exit 0; fi
+          for name in pasipoti pasipoti-pay "pasipoti-$(echo "$ACC" | cut -c1-6)"; do
+            res=$(curl -s -X PUT -H "Authorization: Bearer $CF" -H "Content-Type: application/json" --data "{\"subdomain\":\"$name\"}" "$api")
+            if [ "$(echo "$res" | jq -r .success)" = "true" ]; then echo "Registered $name.workers.dev"; exit 0; fi
+            echo "Could not register $name: $(echo "$res" | jq -c .errors)"
+          done
+          echo "::error::Open Cloudflare → Workers & Pages once and choose a workers.dev subdomain, then re-run this workflow."
+          exit 1
       - name: Deploy to Cloudflare Workers
         if: steps.secrets.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3

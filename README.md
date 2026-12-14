@@ -61,7 +61,7 @@ src/ui/                  editor, document picker, camera, specimen
 
 Making and checking a photo is free. Downloading costs **$5** (digital file + single photo) or **$10** (print pack: everything, plus print sheets, PDF and printing). The on-screen preview is watermarked until purchase. One purchase covers retakes and re-downloads for 1 hour on that device.
 
-- **Paystack** handles checkout (cards and Apple Pay, charged in USD). The photo is never sent; checkout only sees the buyer's email and card.
+- **Paystack** handles checkout (cards and Apple Pay, charged in KES — Kenyan shillings, so M-Pesa is offered too; set in `src/prices.js` and `worker/src/index.js`). The photo is never sent; checkout only sees the buyer's email and card.
 - **`worker/`** is a Cloudflare Worker that starts each transaction, so the price is set on the server, and verifies it with Paystack before a download unlocks. It refuses underpayment, the wrong currency, and requests from other sites. Tests: `node worker/test.mjs`.
 - When the site is built **without** `PAY_API_URL`, payments are off: downloads stay free and the copy says "free".
 
@@ -74,7 +74,7 @@ Making and checking a photo is free. Downloading costs **$5** (digital file + si
 3. **Actions → Deploy payment server → Run workflow.** The log shows the server URL, e.g. `https://pasipoti-pay.<you>.workers.dev`.
 4. **Settings → Secrets and variables → Actions → Variables**: add `PAY_API_URL` with that URL. Then re-run **Deploy to GitHub Pages**.
 5. Test a purchase with a [Paystack test card](https://paystack.com/docs/payments/test-payments/). Then replace the secret with your **live** key (`sk_live_…`) and re-run the payment server workflow.
-6. In the Paystack dashboard, make sure **USD payments** are enabled for your account.
+6. In the Paystack dashboard, the account charges in KES by default. To charge in USD instead, ask Paystack to enable USD, then change the currency and amounts in `src/prices.js` and `worker/src/index.js`.
 
 On a custom domain, add it to `ALLOWED_ORIGINS` in `worker/wrangler.toml`.
 

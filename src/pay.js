@@ -1,3 +1,4 @@
+import { PRICES, formatPrice } from './prices.js';
 // Payments: free to make and check, pay once to download.
 //   photo ($5): digital upload file + single 300 DPI photo (+ share)
 //   sheet ($10): everything, including print sheets, PDF and printing
@@ -7,11 +8,10 @@ import { t, getLang } from './i18n/t.js';
 
 const API = (import.meta.env.VITE_PAY_API || '').replace(/\/$/, '');
 export const PAY_ENABLED = !!API;
-const PRICES = { photo: 5, sheet: 10 };
 const KEY = 'pasipoti-purchase';
 const WINDOW_MS = 60 * 60 * 1000; // a purchase covers retakes for 1 hour on this device
 
-export const price = (product) => new Intl.NumberFormat(getLang(), { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(PRICES[product]);
+export const price = (product) => formatPrice(PRICES[product], getLang());
 
 function load() {
   try {

@@ -7,8 +7,8 @@
 // Prices are fixed HERE, on the server, so they cannot be changed in the browser.
 
 export const PRODUCTS = {
-  photo: { amount: 500, currency: 'USD', label: 'Passport photo — digital file + single photo' },
-  sheet: { amount: 1000, currency: 'USD', label: 'Passport photo — print pack (sheet, PDF, digital file)' },
+  photo: { amount: 65000, currency: 'KES', label: 'Passport photo — digital file + single photo' },
+  sheet: { amount: 130000, currency: 'KES', label: 'Passport photo — print pack (sheet, PDF, digital file)' },
 };
 
 const PAYSTACK = 'https://api.paystack.co';

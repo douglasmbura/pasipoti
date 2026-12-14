@@ -1,3 +1,4 @@
+import { PRICES, CURRENCY, formatPrice } from '../src/prices.js';
 // Builds every pre-rendered page in every language (head, content, hreflang, JSON-LD),
 // plus sitemap, robots.txt and llms.txt.
 import { DOCUMENTS, BY_SLUG, REGIONS, sizeLabel, fmtMM, docTitle, docTitleLc, bgList, bgName, glassesText, digitalLabel, flagCode, flagImg } from '../src/data/documents.js';
@@ -22,8 +23,8 @@ export const PAID = !!PAY_API;
 let curLang = 'en';
 /** Use the paid wording for a key when payments are on. */
 const tk = (k) => (PAID && en[`paid.${k}`] ? `paid.${k}` : k);
-const money = (n) => new Intl.NumberFormat(curLang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-const prices = () => ({ photo: money(5), sheet: money(10) });
+const money = (n) => formatPrice(n, curLang);
+const prices = () => ({ photo: money(PRICES.photo), sheet: money(PRICES.sheet) });
 export const SITE_NAME = 'Pasipoti';
 export const SITE_URL = (process.env.SITE_URL || 'https://douglasmbura.github.io/pasipoti').replace(/\/$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -67,7 +68,7 @@ function head(page) {
 const appLd = (lang, name, path) => ({
   '@context': 'https://schema.org', '@type': 'WebApplication', name, url: url(lang, path), inLanguage: LANG[lang].hreflang,
   applicationCategory: 'PhotographyApplication', operatingSystem: 'Any',
-  offers: { '@type': 'Offer', price: PAID ? '5' : '0', priceCurrency: 'USD' },
+  offers: { '@type': 'Offer', price: PAID ? String(PRICES.photo) : '0', priceCurrency: PAID ? CURRENCY : 'USD' },
   featureList: [t('how.1h'), t('how.2h'), t('how.3h'), t('chk.title'), t('dl.sheet'), t('priv.h')],
 });
 

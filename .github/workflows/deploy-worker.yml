@@ -60,7 +60,7 @@ jobs:
       - name: Smoke test checkout
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          sleep 5
+          sleep 30  # let the new version reach every Cloudflare location
           for p in photo sheet; do
             echo "== $p"
             curl -s -X POST https://pasipoti-pay.pasipoti.workers.dev/init \

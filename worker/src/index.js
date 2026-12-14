@@ -31,7 +31,7 @@ const json = (body, status, headers) => new Response(JSON.stringify(body), { sta
 async function paystack(env, path, init = {}) {
   const res = await fetch(`${PAYSTACK}${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+    headers: { Authorization: `Bearer ${String(env.PAYSTACK_SECRET_KEY).trim()}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
   });
   const data = await res.json().catch(() => ({}));
   return { res, data };

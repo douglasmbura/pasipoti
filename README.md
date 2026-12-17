@@ -39,7 +39,7 @@ Every push to `main` builds and deploys to GitHub Pages using `.github/workflows
 | Variable | Example |
 |---|---|
 | `BASE_PATH` | `/` |
-| `SITE_URL` | `https://pasipoti.com` |
+| `SITE_URL` | `https://pasipot.com` |
 
 The site is static, so it also runs on Netlify, Vercel or Cloudflare Pages: build with `npm run build` and publish `dist/` (set `BASE_PATH=/` and `SITE_URL`).
 

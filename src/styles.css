@@ -1,4 +1,4 @@
-/* Pasipoti — "consular document" design system
+/* Pasipot — "consular document" design system
    paper  #eef2f0  cool security-paper tint
    ink    #12304a  passport navy, all primary text
    ink-2  #44596b  secondary text
@@ -57,15 +57,16 @@ header.site, .foot-grid, .hero, .workspace, .content > * {
   margin-inline: auto;
 }
 header.site { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 1.3rem/1 var(--display); font-stretch: 84%; letter-spacing: -0.01em; }
-.brand svg { width: 30px; height: 30px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 800 1.45rem/1 var(--display); font-stretch: 84%; letter-spacing: -0.025em; }
+.brand svg { width: 34px; height: 34px; flex: none; }
 header.site nav { display: flex; gap: clamp(12px, 3vw, 28px); font-size: 0.95rem; }
 header.site nav a { text-decoration: none; color: var(--ink-2); }
 header.site nav a:hover { color: var(--ink); }
 
 footer.site { margin-top: 96px; background: var(--ink); color: #cdd8de; padding: 48px 0 56px; font-size: 0.95rem; }
 .foot-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; }
-.foot-brand { font: 700 1.4rem/1 var(--display); font-stretch: 84%; color: #fff; }
+.foot-brand { display: flex; align-items: center; gap: 10px; font: 800 1.45rem/1 var(--display); font-stretch: 84%; letter-spacing: -0.025em; color: #fff; }
+.foot-brand svg { width: 34px; height: 34px; flex: none; }
 footer.site nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; align-content: start; }
 footer.site a { color: #fff; text-decoration: none; }
 footer.site a:hover { text-decoration: underline; color: #fff; }
@@ -530,3 +531,5 @@ header.site nav { margin-inline-start: auto; }
 .num { font-variant-numeric: tabular-nums; }
 .regions { grid-template-columns: minmax(0, 1fr); }
 .region, .region .table-scroll { min-width: 0; max-width: 100%; }
+
+.foot-legal { width: min(100% - 40px, var(--wrap)); margin: 36px auto 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); font-size: .85rem; color: #9fb1bd; }

@@ -25,7 +25,7 @@ let curLang = 'en';
 const tk = (k) => (PAID && en[`paid.${k}`] ? `paid.${k}` : k);
 const money = (n) => formatPrice(n, curLang);
 const prices = () => ({ photo: money(PRICES.photo), sheet: money(PRICES.sheet) });
-export const SITE_NAME = 'Pasipoti';
+export const SITE_NAME = 'Pasipot';
 export const SITE_URL = (process.env.SITE_URL || 'https://douglasmbura.github.io/pasipoti').replace(/\/$/, '');
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -123,8 +123,8 @@ function homePage(lang, home, base) {
       <section>${privacy()}</section>
       <section><h2>${esc(t('home.faqH'))}</h2>${faq.html}</section>`,
     jsonld: [appLd(lang, SITE_NAME, ''), faq.ld,
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: url(lang, ''), inLanguage: LANG[lang].hreflang },
-      { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` }],
+      { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: 'Pasipot.com', url: url(lang, ''), inLanguage: LANG[lang].hreflang },
+      { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/icon-512.png` }],
   };
 }
 
@@ -220,7 +220,7 @@ function sizesPage(lang, home, base) {
 
 function textPage(path, titleKey, descKey, h1Key, parts) {
   const body = parts.map(([tag, key]) => `<${tag}>${esc(t(tk(key)))}</${tag}>`).join('\n');
-  return { path, doc: 'us-passport-photo', title: `${t(titleKey)} | Pasipoti`, description: t(tk(descKey)), h1: '', content: `<section class="page"><h1 id="page-h1">${esc(t(h1Key))}</h1>${body}</section>`, jsonld: [], plain: true };
+  return { path, doc: 'us-passport-photo', title: `${t(titleKey)} | Pasipot`, description: t(tk(descKey)), h1: '', content: `<section class="page"><h1 id="page-h1">${esc(t(h1Key))}</h1>${body}</section>`, jsonld: [], plain: true };
 }
 
 function langMenu(lang, path, base) {
@@ -272,6 +272,7 @@ export function renderPage(template, page, base) {
     .replace(/%LANG%/g, page.lang)
     .replace(/%DIR%/g, L.dir)
     .replace(/%BASE%/g, base)
+    .replace(/%YEAR%/g, String(new Date().getFullYear()))
     .replace('<body ', page.plain ? '<body data-plain="1" ' : '<body ');
   use('en');
   return html;

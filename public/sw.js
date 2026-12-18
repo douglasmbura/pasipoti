@@ -1,4 +1,4 @@
-// Pasipoti service worker: cache models, wasm and built assets; network-first for pages.
+// Pasipot service worker: cache models, wasm and built assets; network-first for pages.
 const CACHE = 'pasipoti-v1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(

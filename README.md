@@ -1,6 +1,6 @@
-# Pasipoti — passport & visa photo maker
+# Pasipot — passport & visa photo maker
 
-Make a compliant passport, visa or ID photo from a selfie, entirely in the browser. *Pasipoti* is Swahili for passport.
+Make a compliant passport, visa or ID photo from a selfie, entirely in the browser. *Pasipot* is Swahili for passport.
 
 - **Automatic**: finds the face, straightens head tilt, crops to the exact size and head height for the chosen document, and replaces the background.
 - **Checked**: head size, position, eye line, head turn, eyes open (blink + eye-aspect-ratio), gaze, neutral expression, glasses (frame detection plus a one-tap question for thin or rimless frames, judged against each document's glasses rule), lighting, sharpness, resolution, background and other people in the photo.

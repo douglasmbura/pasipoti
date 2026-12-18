@@ -4,7 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#12304a" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="application-name" content="Pasipot" />
+  <meta name="apple-mobile-web-app-title" content="Pasipot" />
   <!--SEO-->
+  <link rel="icon" href="%BASE%favicon.ico" sizes="48x48" />
   <link rel="icon" href="%BASE%favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="%BASE%apple-touch-icon.png" />
   <link rel="manifest" href="%BASE%manifest.webmanifest" />
@@ -13,9 +17,15 @@
   <a class="skip" href="#tool">{{nav.skip}}</a>
   <div class="suggest" id="suggest" hidden></div>
   <header class="site">
-    <a class="brand" href="%HOME%" aria-label="Pasipoti">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="2.5" width="22" height="27" rx="3" fill="#12304a"/><circle cx="16" cy="13" r="5.2" fill="none" stroke="#e9eef0" stroke-width="1.6"/><path d="M10.8 13h10.4M16 7.8c-2.2 2.9-2.2 7.5 0 10.4M16 7.8c2.2 2.9 2.2 7.5 0 10.4" fill="none" stroke="#e9eef0" stroke-width="1.1"/><rect x="10" y="22" width="12" height="2" rx="1" fill="#8f7cf0"/></svg>
-      <span>Pasipoti</span>
+    <a class="brand" href="%HOME%" aria-label="Pasipot">
+      <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="pm-h"><rect width="64" height="64" rx="15"/></clipPath></defs><rect width="64" height="64" rx="15" fill="#12304a"/><g clip-path="url(#pm-h)"><g transform="translate(0 0) scale(1)">
+<g fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".6"><path d="M11 20v-6.5a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="M44 11h6.5a2.5 2.5 0 0 1 2.5 2.5V20"/></g>
+<ellipse cx="32" cy="27" rx="9.6" ry="11.6" fill="#fff"/>
+<path d="M12.5 64c0-11 8.5-17.5 19.5-17.5S51.5 53 51.5 64v40h-39z" fill="#fff"/>
+<circle cx="48" cy="48" r="12.5" fill="#6d4dff" stroke="#12304a" stroke-width="4"/>
+<path d="M42.6 48.2l3.7 3.7 7.2-7.4" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g></svg>
+      <span>Pasipot</span>
     </a>
     <nav aria-label="Main">
       <a href="%HOME%photo-sizes/">{{nav.sizes}}</a>
@@ -168,7 +178,13 @@
   <footer class="site">
     <div class="foot-grid">
       <div>
-        <p class="foot-brand">Pasipoti</p>
+        <p class="foot-brand"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="pm-f"><rect width="64" height="64" rx="15"/></clipPath></defs><rect width="64" height="64" rx="15" fill="#1f4a70"/><g clip-path="url(#pm-f)"><g transform="translate(0 0) scale(1)">
+<g fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".6"><path d="M11 20v-6.5a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="M44 11h6.5a2.5 2.5 0 0 1 2.5 2.5V20"/></g>
+<ellipse cx="32" cy="27" rx="9.6" ry="11.6" fill="#fff"/>
+<path d="M12.5 64c0-11 8.5-17.5 19.5-17.5S51.5 53 51.5 64v40h-39z" fill="#fff"/>
+<circle cx="48" cy="48" r="12.5" fill="#6d4dff" stroke="#1f4a70" stroke-width="4"/>
+<path d="M42.6 48.2l3.7 3.7 7.2-7.4" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g></svg><span>Pasipot</span></p>
         <p>{{footer.text}}</p>
       </div>
       <nav aria-label="Footer">
@@ -178,6 +194,7 @@
         <a href="%HOME%about/">{{nav.about}}</a>
       </nav>
     </div>
+    <p class="foot-legal">© %YEAR% Pasipot · pasipot.com</p>
   </footer>
 
   <dialog class="pay" id="pay" aria-labelledby="pay-title">

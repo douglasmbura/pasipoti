@@ -1,4 +1,4 @@
-// Pasipoti payment API — a tiny Cloudflare Worker.
+// Pasipot payment API — a tiny Cloudflare Worker.
 // The photo never comes here: this only starts and verifies Paystack payments.
 //
 //   POST /init    { product: 'photo'|'sheet', email }  → { access_code, reference }

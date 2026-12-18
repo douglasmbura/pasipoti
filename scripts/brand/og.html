@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2) format('woff2');font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:P;src:url(../../node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2) format('woff2');font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;width:1200px;height:630px;background:#eef2f0;font-family:P;color:#12304a;display:flex;align-items:center;padding:0 72px;gap:56px;overflow:hidden}
+.copy{flex:1}
+.lock{display:flex;align-items:center;gap:14px;font:800 44px/1 B;font-stretch:84%;letter-spacing:-.025em}
+h1{font:800 92px/.98 B;font-stretch:80%;letter-spacing:-.03em;margin:44px 0 26px}
+p{font-size:27px;line-height:1.45;color:#44596b;margin:0;max-width:30ch}
+.card{width:380px;height:470px;background:#fff;border-radius:22px;box-shadow:0 1px 0 #d5dee2,0 18px 40px -18px rgba(18,48,74,.35);position:relative;overflow:hidden}
+.card svg{position:absolute;inset:0}
+.chips{position:absolute;left:-28px;bottom:34px;display:grid;gap:10px}
+.chip{display:flex;align-items:center;gap:10px;background:#12304a;color:#fff;font:600 21px/1 P;padding:11px 16px 11px 12px;border-radius:999px;width:max-content}
+.chip i{width:24px;height:24px;border-radius:50%;background:#6d4dff;display:grid;place-items:center}
+.wrap{position:relative}
+</style></head><body>
+<div class="copy">
+  <div class="lock">%MARK%Pasipot</div>
+  <h1>Passport photos that pass</h1>
+  <p>Exact size for 50+ documents, background removed and checked against the official rules. Your photo never leaves your device.</p>
+</div>
+<div class="wrap">
+  <div class="card"><svg viewBox="0 0 380 470">
+    <rect width="380" height="470" fill="#f7f9fa"/>
+    <ellipse cx="190" cy="178" rx="70" ry="88" fill="#d9e2e7"/>
+    <path d="M40 470c0-92 66-142 150-142s150 50 150 142z" fill="#d9e2e7"/>
+    <g stroke="#5b3fd6" stroke-width="3" stroke-dasharray="9 8"><path d="M30 90H350M30 266H350"/></g>
+    <path d="M335 90v176M325 90h20M325 266h20" stroke="#5b3fd6" stroke-width="5"/>
+  </svg></div>
+  <div class="chips">
+    <div class="chip"><i><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.2l2.9 2.9 6-6.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Head size</div>
+    <div class="chip"><i><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.2l2.9 2.9 6-6.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Plain background</div>
+    <div class="chip"><i><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.2l2.9 2.9 6-6.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Eyes open, no glare</div>
+  </div>
+</div>
+</body></html>

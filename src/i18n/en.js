@@ -269,9 +269,9 @@ export default {
 
   // Wording used once payments are switched on (replaces the "free" versions).
   'paid.footer.text': 'Passport, visa and ID photos made in your browser. Not affiliated with any government. Always check the official requirements before you apply.',
-  'paid.meta.homeTitle': 'Passport Photo Maker — Passport & Visa Photos Online | Pasipoti',
-  'paid.meta.homeDesc': 'Make a passport, visa or ID photo from a selfie in seconds. Correct size for 30+ documents, background removal and a compliance check — free to try, from {photo} to download. Your photo never leaves your device.',
-  'paid.meta.docTitle': '{title} ({size}) — online maker | Pasipoti',
+  'paid.meta.homeTitle': 'Passport Photo Maker — Passport & Visa Photos Online | Pasipot',
+  'paid.meta.homeDesc': 'Make a passport, visa or ID photo from a selfie in seconds. Correct size for 50+ documents, background removal and a compliance check — free to try, from {photo} to download. Your photo never leaves your device.',
+  'paid.meta.docTitle': '{title} ({size}) — online maker | Pasipot',
   'paid.meta.docSuffix': 'Free preview, private, no sign-up.',
   'paid.hfaq.1q': 'How much does it cost?',
   'paid.hfaq.1a': 'Making your photo and checking it against the rules is free. To download it without the watermark you pay once: {photo} for the digital photo (the file for online applications plus a single photo) or {sheet} for the print pack, which adds print sheets and a PDF. No subscription and no sign-up.',
@@ -279,12 +279,12 @@ export default {
   'paid.dfaq.freeA': 'Making and checking the photo is free; downloading costs {photo}, or {sheet} with print sheets. The photo is made on your device and never uploaded — paying only involves your email and card.',
   'paid.privacy.p3': 'This is enforced by your browser: every page carries a security policy that only lets it connect to this website and, when you choose to pay, our payment provider Paystack. Your photo is never part of a payment.',
   'paid.privacy.p4': 'We do not use accounts or advertising trackers. When you pay, Paystack processes your email and card details under its own privacy policy, and we receive the payment confirmation. Our host may keep standard server logs (such as IP address and pages requested) for security.',
-  'paid.about.desc': 'Pasipoti makes passport, visa and ID photos in the browser — private, with a free preview.',
+  'paid.about.desc': 'Pasipot makes passport, visa and ID photos in the browser — private, with a free preview.',
 
   // ——— Pages ———
-  'meta.homeTitle': 'Free Passport Photo Maker — Passport & Visa Photos Online | Pasipoti',
-  'meta.homeDesc': 'Make a passport, visa or ID photo from a selfie in seconds. Correct size for 30+ documents, background removal, compliance check and print sheets. Free and private.',
-  'meta.docTitle': '{title} ({size}) — free online maker | Pasipoti',
+  'meta.homeTitle': 'Free Passport Photo Maker — Passport & Visa Photos Online | Pasipot',
+  'meta.homeDesc': 'Make a passport, visa or ID photo from a selfie in seconds. Correct size for 50+ documents, background removal, compliance check and print sheets. Free and private.',
+  'meta.docTitle': '{title} ({size}) — free online maker | Pasipot',
   'meta.docSuffix': 'Free, private, no sign-up.',
   'home.h1': 'Passport photos that pass, made on your phone',
   'home.lede': 'Pick your document, add a selfie, and get a correctly sized photo with a clean background — checked against the rules and ready to upload or print.',
@@ -361,7 +361,7 @@ export default {
   'howto.name': 'How to make a {titleLc} online',
   'howto.supply': 'A phone or camera photo of your face',
 
-  'sizes.title': 'Passport and visa photo sizes by country | Pasipoti',
+  'sizes.title': 'Passport and visa photo sizes by country | Pasipot',
   'sizes.desc': 'Passport, visa and ID photo sizes for {n} documents: size in mm and pixels, head height and background colour for each country.',
   'sizes.h1': 'Passport and visa photo sizes by country',
   'sizes.lede': 'Size, head height and background for every document we support. Choose one to make your photo.',
@@ -373,7 +373,7 @@ export default {
   'sizes.regionH': 'Browse by region',
 
   'privacy.title': 'Privacy',
-  'privacy.desc': 'Pasipoti processes your photo on your device. Nothing is uploaded or stored.',
+  'privacy.desc': 'Pasipot processes your photo on your device. Nothing is uploaded or stored.',
   'privacy.p1': 'Short version: your photo never leaves your device.',
   'privacy.h2': 'Your photos',
   'privacy.p2': 'Face detection, cropping, background removal and the photo check run in your browser using on-device machine-learning models. Your photo is not uploaded, stored, logged or shared. When you close the tab, it is gone.',
@@ -384,14 +384,14 @@ export default {
   'privacy.p5': 'After your first visit, the app and its models are cached by your browser so it loads faster and works with a weak connection.',
 
   'about.title': 'About',
-  'about.desc': 'Pasipoti makes passport, visa and ID photos in the browser — free and private.',
-  'about.h1': 'About Pasipoti',
-  'about.p1': '“Pasipoti” is Swahili for passport. We built it because getting a compliant passport photo should not mean a trip to a studio, a queue, or uploading your face to a stranger’s server.',
-  'about.p2': 'Pasipoti uses on-device face landmark detection and person segmentation to crop, straighten and clean up your photo to the exact specification of your document, then checks it against the rules that can be measured automatically.',
+  'about.desc': 'Pasipot makes passport, visa and ID photos in the browser — free and private.',
+  'about.h1': 'About Pasipot',
+  'about.p1': '“Pasipot” is Swahili for passport. We built it because getting a compliant passport photo should not mean a trip to a studio, a queue, or uploading your face to a stranger’s server.',
+  'about.p2': 'Pasipot uses on-device face landmark detection and person segmentation to crop, straighten and clean up your photo to the exact specification of your document, then checks it against the rules that can be measured automatically.',
   'about.h2': 'Accuracy',
   'about.p3': 'We take specifications from official government sources and link them on every page. Requirements change and officials have discretion, so always confirm with the official source before applying.',
   'about.h3': 'Not affiliated',
-  'about.p4': 'Pasipoti is independent and not affiliated with any government or embassy.',
+  'about.p4': 'Pasipot is independent and not affiliated with any government or embassy.',
 
   'nf.title': 'Page not found',
   'nf.p': 'That page does not exist.',

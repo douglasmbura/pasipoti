@@ -26,9 +26,10 @@ jobs:
       - run: npm ci
       - name: Build
         env:
-          # For a custom domain, set BASE_PATH=/ and SITE_URL=https://yourdomain.com (repo Settings → Variables)
-          BASE_PATH: ${{ vars.BASE_PATH || format('/{0}/', github.event.repository.name) }}
-          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+          # Served from the custom domain pasipot.com (Settings → Pages → Custom domain).
+          # Repo variables BASE_PATH / SITE_URL override these if set.
+          BASE_PATH: ${{ vars.BASE_PATH || '/' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://pasipot.com' }}
           # Payment server URL (Cloudflare Worker). Leave unset to keep downloads free.
           VITE_PAY_API: ${{ vars.PAY_API_URL }}
         run: npm run build

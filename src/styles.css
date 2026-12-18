@@ -378,6 +378,13 @@ body[data-plain] .hero, body[data-plain] .workspace { display: none; }
 }
 .scan-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--scan); flex: none; animation: blink 1s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .25; } }
+/* Keep the scan for people who reduce motion (common on Windows), just slower and calmer. */
+@media (prefers-reduced-motion: reduce) {
+  .scan-line { animation-duration: 3.4s !important; box-shadow: 0 0 8px 1px rgba(24,212,123,.7) !important; }
+  .scan-line::before { animation-duration: 3.4s !important; }
+  .check.pending.active .ck-icon, .verdict.scanning::before { animation-duration: 1.2s !important; }
+  .scan-dot { animation: none !important; }
+}
 
 /* check list states */
 .check.pending .ck-icon { border: 2px solid var(--rule); background: transparent; }

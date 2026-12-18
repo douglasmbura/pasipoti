@@ -314,8 +314,7 @@ function drawMesh() {
 async function runScan() {
   const token = ++scanToken;
   const checks = computeChecks();
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) { S.scanning = false; renderChecks(checks); return; }
+  // The scan runs for everyone. With "reduce motion" on, CSS slows the sweep and drops the pop and glow effects.
 
   const stage = $('stage'), scan = $('scan'), panel = $('export-panel');
   S.scanning = true;
